@@ -11,7 +11,8 @@ include("common")
 include("fabric")
 
 // Some upstream distributions include a Forge module, but this source archive
-// does not. Only include it when its project directory is actually present.
-if (file("forge").isDirectory()) {
+// does not. Only include it when the module has an actual build script; Loom
+// may create an otherwise-empty forge cache directory during configuration.
+if (file("forge/build.gradle").isFile()) {
     include("forge")
 }

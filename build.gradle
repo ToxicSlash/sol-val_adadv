@@ -27,17 +27,16 @@ architectury {
     minecraft = minecraft_version
 }
 
-subprojects {
+subprojects { Project subproject ->
     apply plugin: "dev.architectury.loom"
     apply plugin: "io.github.juuxel.loom-vineflower"
 
     // Compare names instead of resolving :forge. The uploaded source does not
     // contain a Forge project, and resolving a missing optional project here
     // would fail Gradle configuration before the Fabric build can start.
-    def isForge = it.name == "forge"
-    def isFabric = it.name == "fabric"
-    def isCommon = it.name == "common"
-
+    // Use project paths captured outside Loom's delegated closure. Loom exposes
+    // similarly named dynamic properties, which can otherwise make `isForge`
+    // resolve against the extension and enable Forge setup for Fabric/Common.
     def awFile = project(":common").file("src/main/resources/${modid}.accesswidener")
 
     loom {
@@ -46,7 +45,7 @@ subprojects {
         if(awFile.exists()) {
             accessWidenerPath = awFile
 
-            if(isForge) {
+            if(subproject.path == ":forge") {
                 forge {
                     convertAccessWideners = true
                     extraAccessWideners.add loom.accessWidenerPath.get().asFile.name
@@ -73,10 +72,10 @@ subprojects {
         addJarRuntime
         addJarEverywhere
 
-        if (!isCommon) {
+        if (subproject.path != ":common") {
             include.extendsFrom addJar
         }
-        if(isForge)
+        if(subproject.path == ":forge")
             forgeRuntimeLibrary.extendsFrom addJar
 
         compileOnly.extendsFrom addJarCompile
@@ -123,11 +122,11 @@ subprojects {
 
         annotationProcessor "systems.manifold:manifold-preprocessor:${rootProject.manifold_version}"
 
-        if (isFabric) {
+        if (subproject.path == ":fabric") {
             modImplementation("me.shedaniel.cloth:cloth-config-fabric:${rootProject.cloth_config_version}")
         }
 
-        if (isForge) {
+        if (subproject.path == ":forge") {
             modImplementation("me.shedaniel.cloth:cloth-config-forge:${rootProject.cloth_config_version}")
             modRuntimeOnly("curse.maven:farmers-delight-398521:${rootProject.farmers_delight}")
         }
