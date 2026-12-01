@@ -1,0 +1,50 @@
+name: Public reference diet inventory
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev]
+    paths:
+      - '.github/workflows/diet-reference.yml'
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Fetch exact public reference releases
+        run: |
+          python - <<'PY'
+          import hashlib, json, os, urllib.request
+          from pathlib import Path
+          dest = Path(os.environ["RUNNER_TEMP"]) / "sol-food-reference" / "mods"
+          dest.mkdir(parents=True, exist_ok=True)
+          releases = {
+              "MHBBtwSz": "MyNethersDelight-1.20.1-1.0.5+1.7.6.refabricated.jar",
+              "H4COb7fF": "bountifulfares-1.2.1-1.20.1.jar",
+          }
+          def read(url):
+              req = urllib.request.Request(url, headers={"User-Agent":"ToxicSlash/sol-val_adadv compatibility audit"})
+              with urllib.request.urlopen(req, timeout=60) as r:
+                  return r.read()
+          for vid, filename in releases.items():
+              meta = json.loads(read("https://api.modrinth.com/v2/version/" + vid))
+              if meta["id"] != vid or "fabric" not in meta["loaders"] or "1.20.1" not in meta["game_versions"]:
+                  raise ValueError("Unexpected version metadata: " + vid)
+              matches = [f for f in meta["files"] if f["filename"] == filename]
+              if len(matches) != 1:
+                  raise ValueError("Exact filename missing: " + str([f["filename"] for f in meta["files"]]))
+              f = matches[0]
+              if not f["url"].startswith("https://cdn.modrinth.com/") or f["size"] > 100_000_000:
+                  raise ValueError("Unexpected download metadata")
+              payload = read(f["url"])
+              if len(payload) != f["size"] or hashlib.sha512(payload).hexdigest() != f["hashes"]["sha512"]:
+                  raise ValueError("Reference archive integrity failure: " + filename)
+              (dest / filename).write_bytes(payload)
+              print("SOL_PUBLIC_REFERENCE", vid, filename, hashlib.sha256(payload).hexdigest(), flush=True)
+          PY
+      - name: Inventory public reference archives without launching Minecraft
+        run: |
+          ADADV_INSTANCE_PATH="$RUNNER_TEMP/sol-food-reference" python tools/audit_diet_foods.py
