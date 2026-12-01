@@ -17,4 +17,5 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m unittest discover -s tests -p test_diet_merge.py
-      - run: python -c "import json; from tools.merge_diet_defaults import DEFAULTS, merge; defaults=json.loads(DEFAULTS.read_text()); merge({'foods': []}, defaults); print(len(defaults['foods']), 'validated defaults')"
+      - run: |
+          python -c "import json; from tools.merge_diet_defaults import DEFAULTS, merge; defaults=json.loads(DEFAULTS.read_text()); merge({'foods': []}, defaults); print(len(defaults['foods']), 'validated defaults')"
