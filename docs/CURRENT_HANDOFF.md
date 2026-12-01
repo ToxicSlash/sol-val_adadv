@@ -45,3 +45,6 @@ Batch related implementation and regression tests; avoid repeated audits and unn
 
 ## Next chat
 Read this handoff and shared runner standard, then execute Stage 1 in a substantial batch. Do not repeat the entire source audit. Update the handoff with actual results and next actionable task. Report blockers with exact step/log and keep independent work moving where possible.
+
+## Diet expansion priority (2026-12-01)
+User requested remaining farming and dimension foods mapped before broader integration. See [DIET_EXPANSION.md](DIET_EXPANSION.md) for scope, category rules, existing inventory evidence and next steps. Initial provisional defaults expansion and read-only inventory workflow added; verify result before more mappings, preserve existing user configs. This can proceed independently of full-pack gameplay testing.
