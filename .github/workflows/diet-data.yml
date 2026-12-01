@@ -1,0 +1,20 @@
+name: Diet data validation
+on:
+  push:
+    branches: [dev]
+    paths:
+      - 'common/src/main/resources/sol_valheim/default_diets.json'
+      - 'tools/merge_diet_defaults.py'
+      - 'tests/test_diet_merge.py'
+      - '.github/workflows/diet-data.yml'
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_diet_merge.py
+      - run: python -c "import json; from tools.merge_diet_defaults import DEFAULTS, merge; defaults=json.loads(DEFAULTS.read_text()); merge({'foods': []}, defaults); print(len(defaults['foods']), 'validated defaults')"

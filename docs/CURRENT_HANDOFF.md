@@ -50,3 +50,5 @@ Read this handoff and shared runner standard, then execute Stage 1 in a substant
 User requested remaining farming and dimension foods mapped before broader integration. See [DIET_EXPANSION.md](DIET_EXPANSION.md) for scope, category rules, existing inventory evidence and next steps. Initial provisional defaults expansion and read-only inventory workflow added; verify result before more mappings, preserve existing user configs. This can proceed independently of full-pack gameplay testing.
 
 Diet batch 2: version-matched item indexes used for Cultural Delights and Bakery; 59 additional provisional rows, 241 total. Check queued inventory run 46583270508 first; continue other farming/Nether/Aether/End providers only with verified IDs. See DIET_EXPANSION.md.
+
+Diet batch 3: Aether/Vinery provisional additions, 256 total; opt-in migration helper and hosted data validation added. Wait for actual inventory before applying config migration or claiming complete registry coverage.

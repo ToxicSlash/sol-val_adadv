@@ -246,6 +246,21 @@
     {"id":"bakery:vegetable_sandwich","diet":"building","points":3},
     {"id":"bakery:jam_roll","diet":"adventuring","points":2},
     {"id":"bakery:grilled_salmon_sandwich","diet":"adventuring","points":2},
-    {"id":"bakery:grilled_bacon_sandwich","diet":"combat","points":3}
+    {"id":"bakery:grilled_bacon_sandwich","diet":"combat","points":3},
+    {"id":"aether:blue_berry","diet":"adventuring","points":1},
+    {"id":"aether:candy_cane","diet":"adventuring","points":1},
+    {"id":"aether:enchanted_berry","diet":"adventuring","points":2},
+    {"id":"aether:blue_gummy_swet","diet":"adventuring","points":3},
+    {"id":"aether:golden_gummy_swet","diet":"adventuring","points":3},
+    {"id":"aether:gingerbread_man","diet":"building","points":2},
+    {"id":"vinery:cherry","diet":"adventuring","points":1},
+    {"id":"vinery:red_grape","diet":"adventuring","points":1},
+    {"id":"vinery:white_grape","diet":"adventuring","points":1},
+    {"id":"vinery:jungle_grapes_red","diet":"adventuring","points":1},
+    {"id":"vinery:jungle_grapes_white","diet":"adventuring","points":1},
+    {"id":"vinery:savanna_grapes_red","diet":"adventuring","points":1},
+    {"id":"vinery:savanna_grapes_white","diet":"adventuring","points":1},
+    {"id":"vinery:taiga_grapes_red","diet":"adventuring","points":1},
+    {"id":"vinery:taiga_grapes_white","diet":"adventuring","points":1}
   ]
 }
