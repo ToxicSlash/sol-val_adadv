@@ -58,3 +58,5 @@ Diet batch 4: hosted data validation 46636081867 had zero jobs due to invalid YA
 Diet reference scan and hosted validation passed; added 35 archive-backed Bountiful/My Nether's Delight IDs, 291 total. See DIET_EXPANSION.md for deferred candidates and exact hash evidence; verify next hosted data run and expand remaining reference providers.
 
 Diet batch 5: installed archive inventory succeeded, all prior non-vanilla mappings backed by resource evidence; 49 additional explicit candidates, 340 total. Next runtime registry report, drink/serving policy, KubeJS availability and gameplay tests. See DIET_EXPANSION.md.
+
+Diet batch 6: 340-entry CI passed; added admin/console runtime registry audit with opt-in startup flag. Check new hosted compile, run reduced food fixture and collect SOL_DIET_RUNTIME_SUMMARY before new assignments. No full-pack launch or changes to live files.

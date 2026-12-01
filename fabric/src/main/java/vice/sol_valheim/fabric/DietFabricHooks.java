@@ -56,6 +56,18 @@ public final class DietFabricHooks {
                             .executes(context -> clearDiet(context.getSource().getPlayerOrException(), context.getSource().getPlayerOrException()))
                             .then(Commands.argument("player", EntityArgument.player())
                                     .executes(context -> clearDiet(context.getSource().getPlayerOrException(), EntityArgument.getPlayer(context, "player")))))
+                    .then(Commands.literal("dietaudit")
+                            .requires(source -> source.hasPermission(2))
+                            .executes(context -> {
+                                var source = context.getSource();
+                                int count = DietRegistryAudit.run(source.getServer());
+                                if (count < 0) {
+                                    source.sendFailure(Component.literal("SOL diet audit failed; check server log."));
+                                    return 0;
+                                }
+                                source.sendSuccess(() -> Component.literal("SOL diet audit recorded " + count + " rows in server log."), false);
+                                return 1;
+                            }))
                     .then(Commands.literal("reload")
                             .requires(source -> source.hasPermission(2))
                             .executes(context -> reloadDiet(context.getSource().getPlayerOrException()))));
@@ -64,6 +76,8 @@ public final class DietFabricHooks {
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             ConfigValidator.validateStartup();
             DietConfig.validateResolvedItems();
+            if (Boolean.getBoolean("sol_valheim.dietAudit"))
+                DietRegistryAudit.run(server);
         });
 
         ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resourceManager, success) -> {
