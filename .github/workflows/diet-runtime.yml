@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/diet-runtime.yml'
       - 'tools/verify_diet_runtime.py'
+      - 'common/src/main/java/vice/sol_valheim/ModConfig.java'
 concurrency:
   group: diet-runtime-${{ github.ref }}
   cancel-in-progress: false

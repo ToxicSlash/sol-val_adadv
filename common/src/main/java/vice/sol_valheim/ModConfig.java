@@ -29,10 +29,14 @@ import java.util.concurrent.ConcurrentHashMap;
 @Config(name = SOLValheim.MOD_ID)
 @Config.Gui.Background("minecraft:textures/block/stone.png")
 public class ModConfig extends PartitioningSerializer.GlobalData {
-    private static final Map<String, Common.FoodConfig> RUNTIME_FOOD_CACHE = new ConcurrentHashMap<>();
+    // AutoConfig GlobalData reflects declared fields as configuration partitions.
+    // Keep runtime state out of that class; initialize only on first cache use.
+    private static final class RuntimeFoodCache {
+        private static final Map<String, Common.FoodConfig> ENTRIES = new ConcurrentHashMap<>();
+    }
 
     public static void clearRuntimeCaches() {
-        RUNTIME_FOOD_CACHE.clear();
+        RuntimeFoodCache.ENTRIES.clear();
     }
 
     public static Common.FoodConfig getFoodConfig(ItemStack stack) {
@@ -49,7 +53,7 @@ public class ModConfig extends PartitioningSerializer.GlobalData {
             return null;
 
         String registry = registryName.toString();
-        var cached = RUNTIME_FOOD_CACHE.get(registry);
+        var cached = RuntimeFoodCache.ENTRIES.get(registry);
         if (cached != null)
             return cached;
 
@@ -60,7 +64,7 @@ public class ModConfig extends PartitioningSerializer.GlobalData {
 
         FoodBalanceRules.applyNamespaceRules(registry, result);
         applyFoodOverride(registry, result);
-        RUNTIME_FOOD_CACHE.put(registry, result);
+        RuntimeFoodCache.ENTRIES.put(registry, result);
         return result;
     }
 

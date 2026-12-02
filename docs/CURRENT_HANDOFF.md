@@ -46,19 +46,5 @@ Batch related implementation and regression tests; avoid repeated audits and unn
 ## Next chat
 Read this handoff and shared runner standard, then execute Stage 1 in a substantial batch. Do not repeat the entire source audit. Update the handoff with actual results and next actionable task. Report blockers with exact step/log and keep independent work moving where possible.
 
-## Diet expansion priority (2026-12-01)
-User requested remaining farming and dimension foods mapped before broader integration. See [DIET_EXPANSION.md](DIET_EXPANSION.md) for scope, category rules, existing inventory evidence and next steps. Initial provisional defaults expansion and read-only inventory workflow added; verify result before more mappings, preserve existing user configs. This can proceed independently of full-pack gameplay testing.
-
-Diet batch 2: version-matched item indexes used for Cultural Delights and Bakery; 59 additional provisional rows, 241 total. Check queued inventory run 46583270508 first; continue other farming/Nether/Aether/End providers only with verified IDs. See DIET_EXPANSION.md.
-
-Diet batch 3: Aether/Vinery provisional additions, 256 total; opt-in migration helper and hosted data validation added. Wait for actual inventory before applying config migration or claiming complete registry coverage.
-
-Diet batch 4: hosted data validation 46636081867 had zero jobs due to invalid YAML command (colon-space in plain scalar); fixed in c2132b3. Added hosted public-reference inventory c51d504 for exact Bountiful Fares 1.2.1 and My Nether's Delight Refabricated 1.0.5+1.7.6 Modrinth releases, checking SHA-512 and filename; no Minecraft launch. Compare public hashes with installed audit 46583270508, still queued. Public catalog access and local DNS blocked direct archive inspection. No speculative new mappings this batch; 256 unchanged. Inspect hosted runs before adding verified rows; public archive candidates still need runtime edibility checks. Existing config migration remains opt-in.
-
-Diet reference scan and hosted validation passed; added 35 archive-backed Bountiful/My Nether's Delight IDs, 291 total. See DIET_EXPANSION.md for deferred candidates and exact hash evidence; verify next hosted data run and expand remaining reference providers.
-
-Diet batch 5: installed archive inventory succeeded, all prior non-vanilla mappings backed by resource evidence; 49 additional explicit candidates, 340 total. Next runtime registry report, drink/serving policy, KubeJS availability and gameplay tests. See DIET_EXPANSION.md.
-
-Diet batch 6: 340-entry CI passed; added admin/console runtime registry audit with opt-in startup flag. Check new hosted compile, run reduced food fixture and collect SOL_DIET_RUNTIME_SUMMARY before new assignments. No full-pack launch or changes to live files.
-
-Diet batch 7: reviewed updated runner/performance/troubleshooting standard; hosted audit compile passed 46758082668. Added reduced installed farming production registry fixture (ModernFix, 3 GiB heap, bounded checks), visual runner headless. Check targeted workflow logs for actual audit coverage and failures; 340 defaults unchanged. Full-pack/deep performance gates not yet met.
+## Diet expansion — active checkpoint
+340 bundled mappings; all previous assignments preserved. [DIET_EXPANSION.md](DIET_EXPANSION.md) retains detailed batch evidence and scope. Installed archive scan 46583270508 passed (15 top-level providers, resource evidence only); data validation 46746436583 and hosted audit compile 46758082668 passed. Existing configs require explicit opt-in merge. Runtime registry audit `/solvalheim dietaudit` is admin/console-only and opt-in at startup. Reduced farming fixture 46790404034 remapped successfully and staged 13 dependencies including ModernFix, then failed at AutoConfig startup (`Invalid module: ModConfig.RUNTIME_FOOD_CACHE`). This batch moves cache to nested lazy holder; rerun same reduced fixture. Next: inspect actual audit rows, classify remaining ordinary edibles and separately review drinks/utility/placeable foods, then reduced dimension closure. No full pack until reduced gameplay, save/reload, multiplayer/visual and mandatory deep performance/lazy-loading gates pass. No live instance changes.

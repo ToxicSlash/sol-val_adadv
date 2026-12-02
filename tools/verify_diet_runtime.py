@@ -162,10 +162,15 @@ def run_fixture(distribution, selected):
         mods = root / "mods"
         mods.mkdir()
         shutil.copy2(distribution, mods / "sol.jar")
+        if fingerprint(distribution) != fingerprint(mods / "sol.jar"):
+            raise RuntimeError("Staged SOL jar hash mismatch")
         print("SOL_FIXTURE_BUILD", distribution.name, fingerprint(distribution).hex(), flush=True)
         for index, path in enumerate(selected):
             shutil.copy2(path, mods / f"dep-{index}.jar")
-            print("SOL_FIXTURE_PROVIDER", path.name, fingerprint(path).hex(), sorted(selected[path]), flush=True)
+            digest = fingerprint(path)
+            if digest != fingerprint(mods / f"dep-{index}.jar"):
+                raise RuntimeError("Staged provider hash mismatch: " + path.name)
+            print("SOL_FIXTURE_PROVIDER", path.name, digest.hex(), sorted(selected[path]), flush=True)
         launcher = get_launcher()
         (root / "launch.jar").write_bytes(launcher)
         print("SOL_FIXTURE_LAUNCHER", hashlib.sha256(launcher).hexdigest(), flush=True)
