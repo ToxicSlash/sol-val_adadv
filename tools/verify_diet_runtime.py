@@ -1,0 +1,269 @@
+"""Targeted production food registry fixture, adapted from Cozy verify_pack_fish.py.
+Run only on a disposable root; no config, worlds or scripts copied from the live pack.
+"""
+from collections import deque
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+import zipfile
+
+TARGETS = ("farmersdelight", "bountifulfares", "farm_and_charm", "brewinandchewin",
+           "culturaldelights", "bakery", "candlelight", "vinery", "mynethersdelight")
+SHARED = ("fabric-api", "architectury", "cloth-config", "modernfix")
+REPLACED = {"sol_valheim", "solvalheimtickfix"}
+SYSTEM = {"fabricloader", "minecraft", "java"}
+PREFERRED = {"fabric-api": "0.92.11+1.20.1"}
+
+def instance_paths():
+    explicit = os.getenv("ADADV_INSTANCE_PATH")
+    if explicit:
+        yield Path(explicit)
+        return
+    homes = [Path.home()]
+    users = Path(os.getenv("SystemDrive", "C:") + "/Users")
+    if users.is_dir():
+        homes += [p for p in users.iterdir() if p.is_dir()]
+    for root in homes:
+        for base in (root / "curseforge", root / "Documents/CurseForge", root / "OneDrive/Documents/CurseForge"):
+            yield base / "minecraft/Instances/adadv-2.0"
+
+def read_metadata(jar):
+    if "fabric.mod.json" not in jar.namelist():
+        return []
+    metadata = json.loads(jar.read("fabric.mod.json"))
+    found = [metadata]
+    for entry in metadata.get("jars", []):
+        with zipfile.ZipFile(io.BytesIO(jar.read(entry["file"]))) as nested:
+            found.extend(read_metadata(nested))
+    return found
+
+
+def installed_folders(instance):
+    return [instance / "mods", *sorted(path for path in instance.iterdir()
+                                       if path.is_dir() and "automodpack" in path.name.casefold())]
+
+
+def inventory(instance):
+    # Prefer the launcher's mods folder. AutoModpack may contain the same JAR.
+    folders = installed_folders(instance)
+    providers = {}
+    for priority, folder in enumerate(folders):
+        for path in sorted(folder.rglob("*.jar")):
+            try:
+                with zipfile.ZipFile(path) as jar:
+                    metadata = read_metadata(jar)
+            except (OSError, KeyError, ValueError, zipfile.BadZipFile):
+                continue
+            for index, entry in enumerate(metadata):
+                for mod in (entry["id"], *entry.get("provides", [])):
+                    # A root JAR is the explicit installation of a shared library.
+                    # Many unrelated mods also bundle their own copy as a nested JAR.
+                    rank = (index != 0, priority)
+                    current = providers.setdefault(mod, [])
+                    if current and rank < current[0][0]:
+                        current.clear()
+                    if not current or current[0][0] == rank:
+                        current.append((rank, path, metadata))
+    return providers
+
+
+def fingerprint(path):
+    with path.open("rb") as stream:
+        digest = hashlib.sha256()
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+        return digest.digest()
+
+
+def dependency_closure(providers, targets, *, shared=SHARED, replaced=REPLACED):
+    selected = {}
+    todo = deque((*shared, *targets))
+    provided = replaced | SYSTEM
+    while todo:
+        mod = todo.popleft()
+        if mod in provided or any(mod in ids for ids in selected.values()):
+            continue
+        candidates = providers.get(mod, [])
+        if mod in PREFERRED and len(candidates) > 1:
+            version = PREFERRED[mod]
+            candidates = [candidate for candidate in candidates if any(
+                entry["id"] == mod and entry.get("version") == version for entry in candidate[2])]
+            if not candidates:
+                raise RuntimeError(f"Missing verified installed Fabric dependency {mod} {version}")
+        if not candidates:
+            raise RuntimeError(f"Missing installed Fabric dependency {mod}")
+        _, path, entries = candidates[0]
+        if any(candidate != path and fingerprint(candidate) != fingerprint(path)
+               for _, candidate, _ in candidates[1:]):
+            choices = ", ".join(candidate.name for _, candidate, _ in candidates)
+            raise RuntimeError(f"Ambiguous installed Fabric dependency {mod}: {choices}")
+        root_id = entries[0]["id"]
+        if root_id in replaced or root_id in {"automodpack"}:
+            raise RuntimeError(f"Installed dependency {mod} would reintroduce {root_id}")
+        selected[path] = {key for entry in entries for key in (entry["id"], *entry.get("provides", []))}
+        for entry in entries:
+            todo.extend(entry.get("depends", {}))
+    return selected
+
+
+def get_launcher():
+    # Production loader previously verified for the installed pack in Cozy.
+    url = "https://meta.fabricmc.net/v2/versions/loader/1.20.1/0.19.3/1.0.3/server/jar"
+    with urllib.request.urlopen(url, timeout=60) as response:
+        return response.read()
+
+def find_distribution(root):
+    candidates = []
+    for path in root.glob("*.jar"):
+        if path.name.endswith(("-sources.jar", "-dev.jar", "-dev-shadow.jar")):
+            continue
+        with zipfile.ZipFile(path) as jar:
+            if "fabric.mod.json" in jar.namelist() and json.loads(jar.read("fabric.mod.json")).get("id") == "sol_valheim":
+                candidates.append(path)
+    if len(candidates) != 1:
+        raise RuntimeError("Expected one remapped SOL artifact: " + str(candidates))
+    return candidates[0]
+
+def free_memory_gib():
+    if os.name != "nt":
+        return None
+    import ctypes
+    class MemoryStatus(ctypes.Structure):
+        _fields_ = [("length", ctypes.c_ulong), ("load", ctypes.c_ulong)] + [
+            (name, ctypes.c_ulonglong) for name in ("total", "available", "page_total", "page_available", "virtual_total", "virtual_available", "extended")]
+    status = MemoryStatus()
+    status.length = ctypes.sizeof(status)
+    if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+        raise RuntimeError("Unable to check available physical memory")
+    return status.available / 2**30
+
+def read_rows(log, offset):
+    with log.open("rb") as stream:
+        stream.seek(offset)
+        data = stream.read()
+    last = data.rfind(b"\n")
+    if last < 0:
+        return offset, []
+    return offset + last + 1, data[:last+1].decode("utf-8", errors="replace").splitlines()
+
+def run_fixture(distribution, selected):
+    with tempfile.TemporaryDirectory(prefix="sol-diet-", dir=os.environ.get("RUNNER_TEMP")) as directory:
+        root = Path(directory)
+        mods = root / "mods"
+        mods.mkdir()
+        shutil.copy2(distribution, mods / "sol.jar")
+        print("SOL_FIXTURE_BUILD", distribution.name, fingerprint(distribution).hex(), flush=True)
+        for index, path in enumerate(selected):
+            shutil.copy2(path, mods / f"dep-{index}.jar")
+            print("SOL_FIXTURE_PROVIDER", path.name, fingerprint(path).hex(), sorted(selected[path]), flush=True)
+        launcher = get_launcher()
+        (root / "launch.jar").write_bytes(launcher)
+        print("SOL_FIXTURE_LAUNCHER", hashlib.sha256(launcher).hexdigest(), flush=True)
+        (root / "eula.txt").write_text("eula=true\n", encoding="utf-8")
+        with socket.socket() as listener:
+            listener.bind(("127.0.0.1", 0))
+            port = listener.getsockname()[1]
+        (root / "server.properties").write_text(
+            f"server-ip=127.0.0.1\nserver-port={port}\nonline-mode=false\nview-distance=3\n"
+            "simulation-distance=3\nlevel-type=minecraft:flat\nlevel-seed=873541\n", encoding="utf-8")
+        log = root / "probe.log"
+        available = free_memory_gib()
+        if available is not None and available < 7:
+            raise RuntimeError(f"SOL_FIXTURE_BLOCKED: only {available:.1f} GiB free; need 7 GiB for 3 GiB heap and headroom")
+        print("SOL_FIXTURE_START available_GiB=", available, flush=True)
+        with log.open("wb") as output:
+            proc = subprocess.Popen(["java", "-Xmx3G", "-jar", "launch.jar", "nogui"], cwd=root,
+                                    stdin=subprocess.PIPE, stdout=output, stderr=subprocess.STDOUT)
+            offset, ready, sent, summary, errors = 0, False, False, None, []
+            rows, missing = {}, set()
+            started = time.monotonic()
+            deadline = started + 240
+            heartbeat = started
+            try:
+                while time.monotonic() < deadline:
+                    offset, lines = read_rows(log, offset)
+                    for line in lines:
+                        if re.search(r"Done \([0-9.]+s\)! For help", line):
+                            ready = True
+                        for marker in ("SOL_DIET_RUNTIME_ITEM ", "SOL_DIET_RUNTIME_MISSING ", "SOL_DIET_RUNTIME_ERROR ", "SOL_DIET_RUNTIME_SUMMARY "):
+                            if marker not in line:
+                                continue
+                            data = json.loads(line.split(marker, 1)[1])
+                            print(marker + json.dumps(data, ensure_ascii=True), flush=True)
+                            if marker == "SOL_DIET_RUNTIME_ITEM ":
+                                if data["id"] in rows:
+                                    raise RuntimeError("Duplicate runtime row " + data["id"])
+                                rows[data["id"]] = data
+                            elif marker == "SOL_DIET_RUNTIME_MISSING ":
+                                missing.add(data["id"])
+                            elif marker == "SOL_DIET_RUNTIME_ERROR ":
+                                errors.append(data)
+                            else:
+                                summary = data
+                    if ready and not sent:
+                        print("SOL_FIXTURE_READY; requesting console audit", flush=True)
+                        proc.stdin.write(b"solvalheim dietaudit\n")
+                        proc.stdin.flush()
+                        sent = True
+                    if summary is not None:
+                        break
+                    if proc.poll() is not None:
+                        raise RuntimeError("Server exited before audit summary")
+                    if time.monotonic() - heartbeat >= 15:
+                        print("SOL_FIXTURE_HEARTBEAT", round(time.monotonic()-started), "ready=", ready, "rows=", len(rows), flush=True)
+                        heartbeat = time.monotonic()
+                    time.sleep(.5)
+                if not ready or summary is None or errors:
+                    raise RuntimeError("Incomplete runtime report or item inspection errors: " + str(errors))
+                expected = set(TARGETS)
+                found = {key.split(":")[0] for key, row in rows.items() if row["kind"] in {"edible", "drink", "custom_eat", "vanilla_cake"}}
+                if expected - found:
+                    raise RuntimeError("No registered food/drink rows in expected providers: " + str(expected-found))
+                for id in ("minecraft:apple", "farmersdelight:stuffed_potato", "mynethersdelight:cooked_loin"):
+                    row = rows.get(id)
+                    if not row or row["state"] != "mapped" or not row["item_edible"] or not row.get("feature_enabled"):
+                        raise RuntimeError("Expected mapped edible witness missing: " + id)
+                with zipfile.ZipFile(distribution) as jar:
+                    expected_count = len(json.loads(jar.read("sol_valheim/default_diets.json"))["foods"])
+                if summary["bundled_entries"] != expected_count:
+                    raise RuntimeError("Bundled diet count differs from artifact")
+                if sum(summary["counts"].values()) != len(rows) + len(missing):
+                    raise RuntimeError("Audit summary and row totals disagree")
+                proc.stdin.write(b"stop\n")
+                proc.stdin.flush()
+                if proc.wait(timeout=40) != 0:
+                    raise RuntimeError("Server stop returned nonzero")
+                print("SOL_DIET_FIXTURE_PASS registry-only rows=", len(rows), "missing=", len(missing), flush=True)
+            except BaseException:
+                print("\n".join(log.read_text(encoding="utf-8", errors="replace").splitlines()[-100:]), flush=True)
+                raise
+            finally:
+                if proc.poll() is None:
+                    if os.name == "nt":
+                        subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], check=False, timeout=20)
+                    else:
+                        proc.kill()
+                    proc.wait(timeout=20)
+
+def main():
+    instance = next((path for path in instance_paths() if (path / "mods").is_dir()), None)
+    if instance is None:
+        raise RuntimeError("Installed pack unavailable; set ADADV_INSTANCE_PATH on visual runner")
+    distribution = find_distribution(Path(sys.argv[1]))
+    selected = dependency_closure(inventory(instance), TARGETS)
+    if len(selected) > 50:
+        raise RuntimeError("Unexpectedly large reduced dependency closure: " + str(len(selected)))
+    run_fixture(distribution, selected)
+
+if __name__ == "__main__":
+    main()

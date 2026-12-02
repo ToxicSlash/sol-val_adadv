@@ -60,3 +60,5 @@ Diet reference scan and hosted validation passed; added 35 archive-backed Bounti
 Diet batch 5: installed archive inventory succeeded, all prior non-vanilla mappings backed by resource evidence; 49 additional explicit candidates, 340 total. Next runtime registry report, drink/serving policy, KubeJS availability and gameplay tests. See DIET_EXPANSION.md.
 
 Diet batch 6: 340-entry CI passed; added admin/console runtime registry audit with opt-in startup flag. Check new hosted compile, run reduced food fixture and collect SOL_DIET_RUNTIME_SUMMARY before new assignments. No full-pack launch or changes to live files.
+
+Diet batch 7: reviewed updated runner/performance/troubleshooting standard; hosted audit compile passed 46758082668. Added reduced installed farming production registry fixture (ModernFix, 3 GiB heap, bounded checks), visual runner headless. Check targeted workflow logs for actual audit coverage and failures; 340 defaults unchanged. Full-pack/deep performance gates not yet met.
