@@ -275,7 +275,26 @@ def main():
     distribution = find_distribution(args.distribution)
     providers = inventory(instance)
     targets = TARGETS if args.suite == "farming" else DIMENSIONS
+    # The installed custom Aether build may incorporate Deep Aether resources
+    # without exposing a separate Fabric mod ID. Do not fabricate a dependency
+    # alias: stage real metadata providers and verify the merged namespace.
+    merged_deep_aether = args.suite == "dimensions" and "deep_aether" not in providers
+    if merged_deep_aether:
+        targets = tuple(mod for mod in targets if mod != "deep_aether")
     selected = dependency_closure(providers, targets)
+    if merged_deep_aether:
+        owners = []
+        for path in selected:
+            with zipfile.ZipFile(path) as jar:
+                names = set(jar.namelist())
+                if "assets/deep_aether/lang/en_us.json" in names and "assets/deep_aether/models/item/cooked_quail.json" in names:
+                    owners.append(path)
+        if not owners:
+            raise RuntimeError("Deep Aether metadata absent and no selected archive contains the expected Deep Aether resources")
+        for path in owners:
+            print("SOL_FIXTURE_MERGED_NAMESPACE deep_aether", path.name, fingerprint(path).hex(), flush=True)
+        # Keep the original live registry namespace and cooked-quail witness
+        # assertions in run_fixture. Resource presence alone is not a pass.
     print("SOL_FIXTURE_SUITE", args.suite, "targets=", targets, "jars=", len(selected), flush=True)
     if len(selected) > 50:
         raise RuntimeError("Unexpectedly large reduced dependency closure: " + str(len(selected)))
