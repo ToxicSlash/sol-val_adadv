@@ -30,6 +30,14 @@ public abstract class PlayerEntityMixin extends LivingEntity implements PlayerEn
     @Unique
     private ItemStack sol_valheim$pendingFood = ItemStack.EMPTY;
 
+    @Unique
+    private long sol_valheim$foodCompletionSequence;
+
+    @Override
+    public long sol_valheim$getFoodCompletionSequence() {
+        return sol_valheim$foodCompletionSequence;
+    }
+
     protected PlayerEntityMixin(EntityType<? extends LivingEntity> entityType, Level level) {
         super(entityType, level);
     }
@@ -48,12 +56,7 @@ public abstract class PlayerEntityMixin extends LivingEntity implements PlayerEn
             return;
         }
 
-        var loaded = ValheimFoodData.read(data.save(new CompoundTag()));
-        sol_valheim$food_data.MaxItemSlots = loaded.MaxItemSlots;
-        sol_valheim$food_data.DrinkSlot = loaded.DrinkSlot == null ? null : new ValheimFoodData.EatenFoodItem(loaded.DrinkSlot);
-        sol_valheim$food_data.ItemEntries.clear();
-        for (var entry : loaded.ItemEntries)
-            sol_valheim$food_data.ItemEntries.add(new ValheimFoodData.EatenFoodItem(entry));
+        sol_valheim$food_data = ValheimFoodData.FOOD_DATA_SERIALIZER.copy(data);
     }
 
     @Inject(at = {@At("HEAD")}, method = {"causeFoodExhaustion(F)V"}, cancellable = true)
@@ -89,6 +92,7 @@ public abstract class PlayerEntityMixin extends LivingEntity implements PlayerEn
 
         Player player = (Player) (Object) this;
         if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+            sol_valheim$foodCompletionSequence++;
             ConsumptionSystem.commit(serverPlayer, consumed);
             sol_valheim$refreshFoodStats(player);
         }

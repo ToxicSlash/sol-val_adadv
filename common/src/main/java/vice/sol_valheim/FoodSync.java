@@ -25,18 +25,18 @@ public final class FoodSync {
                 return;
             }
 
-            ValheimFoodData data = ValheimFoodData.read(tag);
             context.queue(() -> {
                 var player = context.getPlayer();
                 if (player == null) {
                     return;
                 }
 
+                ValheimFoodData data = ValheimFoodData.readServerSnapshot(tag);
                 ((PlayerEntityMixinDataAccessor) player).sol_valheim$setFoodDataFromServer(data);
 
                 // A use may already have started from client prediction. Stop
                 // its animation as soon as authoritative stomach data rejects it.
-                if (player.isUsingItem() && !data.canEat(player.getUseItem())) {
+                if (player.isUsingItem() && !ConsumptionSystem.canConsume(player, player.getUseItem())) {
                     player.stopUsingItem();
                 }
             });

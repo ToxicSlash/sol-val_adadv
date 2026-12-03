@@ -40,6 +40,7 @@ public class ValheimFoodData
         {
             var ret = new ValheimFoodData();
             ret.MaxItemSlots = value.MaxItemSlots;
+            ret.serverSnapshot = value.serverSnapshot;
             for (var entry : value.ItemEntries)
                 ret.ItemEntries.add(new EatenFoodItem(entry));
             if (value.DrinkSlot != null)
@@ -51,6 +52,7 @@ public class ValheimFoodData
     public List<EatenFoodItem> ItemEntries = new ArrayList<>();
     public EatenFoodItem DrinkSlot;
     public int MaxItemSlots = sol_valheim$configuredMaxSlots();
+    private boolean serverSnapshot;
 
     public void eatItem(ItemStack food)
     {
@@ -286,14 +288,25 @@ public class ValheimFoodData
     }
 
     public static ValheimFoodData read(CompoundTag tag) {
+        return read(tag, false);
+    }
+
+    public static ValheimFoodData readServerSnapshot(CompoundTag tag) {
+        return read(tag, true);
+    }
+
+    private static ValheimFoodData read(CompoundTag tag, boolean serverSnapshot) {
         var instance = new ValheimFoodData();
+        instance.serverSnapshot = serverSnapshot;
         if (tag == null)
             return instance;
 
         // Version 0/1 data uses the same food/tick fields. Reading it through
         // this path transparently migrates it when the player is next saved.
         int version = tag.getInt("data_version");
-        instance.MaxItemSlots = sol_valheim$configuredMaxSlots();
+        instance.MaxItemSlots = serverSnapshot && tag.contains("max_slots", 99)
+                ? Math.max(2, Math.min(5, tag.getInt("max_slots")))
+                : sol_valheim$configuredMaxSlots();
         int size = Math.max(0, Math.min(16, tag.getInt("count")));
         for (int count = 0; count < size; count++)
         {
@@ -351,7 +364,8 @@ public class ValheimFoodData
     }
 
     private void sol_valheim$sanitizeMaxSlots() {
-        MaxItemSlots = sol_valheim$configuredMaxSlots();
+        if (!serverSnapshot)
+            MaxItemSlots = sol_valheim$configuredMaxSlots();
     }
 
     private static int sol_valheim$configuredMaxSlots() {

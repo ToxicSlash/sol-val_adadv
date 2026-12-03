@@ -6,4 +6,5 @@ public interface PlayerEntityMixinDataAccessor
 {
     ValheimFoodData sol_valheim$getFoodData();
     void sol_valheim$setFoodDataFromServer(ValheimFoodData data);
+    long sol_valheim$getFoodCompletionSequence();
 }

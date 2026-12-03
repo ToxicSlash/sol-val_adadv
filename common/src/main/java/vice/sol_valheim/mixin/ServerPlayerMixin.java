@@ -19,6 +19,9 @@ public class ServerPlayerMixin
     @Unique
     private ItemStack sol_valheim$pendingDrink = ItemStack.EMPTY;
 
+    @Unique
+    private long sol_valheim$drinkStartFoodSequence;
+
     @Inject(at = @At("HEAD"), method = {"completeUsingItem"}, cancellable = true)
     private void sol_valheim$validateTrackedDrink(CallbackInfo ci)
     {
@@ -40,6 +43,7 @@ public class ServerPlayerMixin
             return;
         }
 
+        sol_valheim$drinkStartFoodSequence = ((PlayerEntityMixinDataAccessor) player).sol_valheim$getFoodCompletionSequence();
         sol_valheim$pendingDrink = useItem.copy();
         sol_valheim$pendingDrink.setCount(1);
     }
@@ -54,8 +58,9 @@ public class ServerPlayerMixin
         var consumed = sol_valheim$pendingDrink;
         sol_valheim$pendingDrink = ItemStack.EMPTY;
 
-        // Edible drinks may already have committed through Player.eat. The
-        // shared service re-validates the stomach, making this safe and idempotent.
-        ConsumptionSystem.commit(player, consumed);
+        // Player.eat owns any nested food completion. Only the non-eat drink
+        // path needs the fallback; re-eat eligibility is not a deduplication key.
+        if (((PlayerEntityMixinDataAccessor) player).sol_valheim$getFoodCompletionSequence() == sol_valheim$drinkStartFoodSequence)
+            ConsumptionSystem.commit(player, consumed);
     }
 }
