@@ -1,350 +1,1780 @@
 {
-  "maxPoints":20,
-  "baseSecondsAtOnePoint":60,
-  "secondsPerPoint":30,
-  "bonusAtPoints":8,
-  "showParticles":true,
-  "showActionbar":true,
+  "maxPoints": 20,
+  "baseSecondsAtOnePoint": 60,
+  "secondsPerPoint": 30,
+  "bonusAtPoints": 8,
+  "showParticles": true,
+  "showActionbar": true,
   "foods": [
-    {"id":"minecraft:potato","diet":"mining","points":1},
-    {"id":"minecraft:baked_potato","diet":"mining","points":2},
-    {"id":"minecraft:mushroom_stew","diet":"mining","points":3},
-    {"id":"minecraft:beetroot_soup","diet":"mining","points":3},
-    {"id":"minecraft:rabbit_stew","diet":"mining","points":3},
-    {"id":"minecraft:suspicious_stew","diet":"mining","points":3},
-    {"id":"minecraft:bread","diet":"building","points":2},
-    {"id":"minecraft:cookie","diet":"building","points":1},
-    {"id":"minecraft:pumpkin_pie","diet":"building","points":3},
-    {"id":"minecraft:apple","diet":"adventuring","points":1},
-    {"id":"minecraft:melon_slice","diet":"adventuring","points":1},
-    {"id":"minecraft:honey_bottle","diet":"adventuring","points":2},
-    {"id":"minecraft:golden_carrot","diet":"adventuring","points":3},
-    {"id":"minecraft:cooked_salmon","diet":"adventuring","points":2},
-    {"id":"minecraft:cooked_cod","diet":"adventuring","points":2},
-    {"id":"minecraft:sweet_berries","diet":"adventuring","points":1},
-    {"id":"minecraft:cooked_beef","diet":"combat","points":3},
-    {"id":"minecraft:cooked_porkchop","diet":"combat","points":3},
-    {"id":"minecraft:cooked_chicken","diet":"combat","points":2},
-    {"id":"minecraft:cooked_mutton","diet":"combat","points":2},
-    {"id":"minecraft:cooked_rabbit","diet":"combat","points":2},
-    {"id":"minecraft:golden_apple","diet":"combat","points":4},
-    {"id":"minecraft:enchanted_golden_apple","diet":"combat","points":6},
-    {"id":"farmersdelight:egg_sandwich","diet":"adventuring","points":3},
-    {"id":"farmersdelight:sweet_berry_cookie","diet":"adventuring","points":2},
-    {"id":"farmersdelight:honey_cookie","diet":"adventuring","points":2},
-    {"id":"farmersdelight:melon_popsicle","diet":"building","points":1},
-    {"id":"farmersdelight:glow_berry_custard","diet":"adventuring","points":2},
-    {"id":"farmersdelight:fruit_salad","diet":"adventuring","points":3},
-    {"id":"farmersdelight:dumplings","diet":"mining","points":3},
-    {"id":"farmersdelight:mutton_wrap","diet":"building","points":4},
-    {"id":"farmersdelight:bacon_sandwich","diet":"combat","points":2},
-    {"id":"farmersdelight:cooked_bacon","diet":"combat","points":2},
-    {"id":"farmersdelight:hamburger","diet":"mining","points":4},
-    {"id":"farmersdelight:chicken_sandwich","diet":"combat","points":3},
-    {"id":"farmersdelight:barbecue_stick","diet":"mining","points":2},
-    {"id":"farmersdelight:nether_salad","diet":"mining","points":2},
-    {"id":"farmersdelight:mixed_salad","diet":"building","points":2},
-    {"id":"farmersdelight:stuffed_potato","diet":"mining","points":3},
-    {"id":"farmersdelight:cabbage_rolls","diet":"mining","points":3},
-    {"id":"farmersdelight:salmon_roll","diet":"building","points":2},
-    {"id":"farmersdelight:cod_roll","diet":"building","points":2},
-    {"id":"farmersdelight:kelp_roll","diet":"building","points":4},
-    {"id":"farmersdelight:kelp_roll_slice","diet":"building","points":2},
-    {"id":"farmersdelight:cooked_cod_slice","diet":"combat","points":2},
-    {"id":"farmersdelight:cooked_rice","diet":"building","points":1},
-    {"id":"farmersdelight:bone_broth","diet":"mining","points":2},
-    {"id":"farmersdelight:cooked_mutton_chops","diet":"combat","points":2},
-    {"id":"farmersdelight:cooked_salmon_slice","diet":"combat","points":2},
-    {"id":"farmersdelight:cooked_chicken_cuts","diet":"combat","points":2},
-    {"id":"farmersdelight:beef_patty","diet":"combat","points":2},
-    {"id":"farmersdelight:fried_egg","diet":"combat","points":1},
-    {"id":"farmersdelight:pumpkin_slice","diet":"mining","points":2},
-    {"id":"farmersdelight:smoked_ham","diet":"combat","points":2},
-    {"id":"farmersdelight:beef_stew","diet":"adventuring","points":4},
-    {"id":"farmersdelight:pasta_with_mutton_chop","diet":"building","points":3},
-    {"id":"farmersdelight:mushroom_rice","diet":"mining","points":2},
-    {"id":"farmersdelight:roasted_mutton_chops","diet":"combat","points":3},
-    {"id":"farmersdelight:vegetable_noodles","diet":"mining","points":3},
-    {"id":"farmersdelight:ratatouille","diet":"mining","points":3},
-    {"id":"farmersdelight:steak_and_potatoes","diet":"combat","points":5},
-    {"id":"farmersdelight:squid_ink_pasta","diet":"building","points":3},
-    {"id":"farmersdelight:roast_chicken","diet":"combat","points":3},
-    {"id":"farmersdelight:stuffed_pumpkin","diet":"building","points":3},
-    {"id":"farmersdelight:shepherds_pie","diet":"combat","points":4},
-    {"id":"farmersdelight:honey_glazed_ham","diet":"combat","points":3},
-    {"id":"farmersdelight:fish_stew","diet":"mining","points":3},
-    {"id":"farmersdelight:pasta_with_meatballs","diet":"combat","points":4},
-    {"id":"farmersdelight:vegetable_soup","diet":"mining","points":3},
-    {"id":"farmersdelight:chicken_soup","diet":"building","points":3},
-    {"id":"farmersdelight:pumpkin_soup","diet":"mining","points":3},
-    {"id":"farmersdelight:baked_cod_stew","diet":"mining","points":3},
-    {"id":"farmersdelight:noodle_soup","diet":"building","points":3},
-    {"id":"farmersdelight:bacon_and_eggs","diet":"adventuring","points":3},
-    {"id":"farmersdelight:fried_rice","diet":"building","points":2},
-    {"id":"farmersdelight:grilled_salmon","diet":"adventuring","points":3},
-    {"id":"bountifulfares:berry_stuffed_potato","diet":"mining","points":3},
-    {"id":"bountifulfares:maize_stuffed_potato","diet":"mining","points":2},
-    {"id":"bountifulfares:warped_chow","diet":"adventuring","points":3},
-    {"id":"bountifulfares:custard","diet":"building","points":2},
-    {"id":"bountifulfares:piquant_custard","diet":"building","points":2},
-    {"id":"bountifulfares:passion_custard","diet":"building","points":2},
-    {"id":"bountifulfares:ancient_custard","diet":"building","points":2},
-    {"id":"bountifulfares:leek","diet":"mining","points":1},
-    {"id":"bountifulfares:candied_orange","diet":"building","points":2},
-    {"id":"bountifulfares:candied_plum","diet":"building","points":2},
-    {"id":"bountifulfares:candied_apple","diet":"building","points":2},
-    {"id":"bountifulfares:fish_stew","diet":"adventuring","points":2},
-    {"id":"bountifulfares:apple_stew","diet":"adventuring","points":2},
-    {"id":"bountifulfares:stone_stew","diet":"mining","points":2},
-    {"id":"bountifulfares:bountiful_stew","diet":"adventuring","points":2},
-    {"id":"bountifulfares:candied_lemon","diet":"building","points":1},
-    {"id":"bountifulfares:forest_medley","diet":"adventuring","points":3},
-    {"id":"bountifulfares:crusted_beef","diet":"combat","points":4},
-    {"id":"bountifulfares:meadow_medley","diet":"adventuring","points":3},
-    {"id":"bountifulfares:piquant_candy","diet":"building","points":1},
-    {"id":"bountifulfares:cocoa_custard","diet":"building","points":2},
-    {"id":"bountifulfares:arid_medley","diet":"adventuring","points":3},
-    {"id":"bountifulfares:passion_glazed_salmon","diet":"adventuring","points":3},
-    {"id":"bountifulfares:lapisberries","diet":"adventuring","points":1},
-    {"id":"bountifulfares:crimson_chow","diet":"adventuring","points":3},
-    {"id":"bountifulfares:coastal_medley","diet":"adventuring","points":3},
-    {"id":"bountifulfares:sour_candy","diet":"adventuring","points":1},
-    {"id":"bountifulfares:bitter_candy","diet":"adventuring","points":1},
-    {"id":"bountifulfares:leek_stew","diet":"mining","points":2},
-    {"id":"bountifulfares:mushroom_stuffed_potato","diet":"mining","points":3},
-    {"id":"bountifulfares:walnut_cookie","diet":"building","points":1},
-    {"id":"bountifulfares:candy","diet":"building","points":1},
-    {"id":"bountifulfares:elderberries","diet":"adventuring","points":1},
-    {"id":"bountifulfares:passion_fruit","diet":"adventuring","points":1},
-    {"id":"bountifulfares:spongekin_slice","diet":"mining","points":1},
-    {"id":"bountifulfares:plum","diet":"adventuring","points":1},
-    {"id":"bountifulfares:lemon","diet":"adventuring","points":1},
-    {"id":"bountifulfares:orange","diet":"adventuring","points":1},
-    {"id":"bountifulfares:hoary_apple","diet":"mining","points":1},
-    {"id":"farm_and_charm:corn_grits","diet":"mining","points":2},
-    {"id":"farm_and_charm:barley_patties_with_potatoes","diet":"adventuring","points":4},
-    {"id":"farm_and_charm:beef_patty_with_vegetables","diet":"combat","points":4},
-    {"id":"farm_and_charm:sausage_with_oat_patty","diet":"adventuring","points":4},
-    {"id":"farm_and_charm:roasted_chicken","diet":"combat","points":3},
-    {"id":"farm_and_charm:roasted_corn","diet":"mining","points":2},
-    {"id":"farm_and_charm:cooked_salmon","diet":"adventuring","points":3},
-    {"id":"farm_and_charm:cooked_cod","diet":"adventuring","points":3},
-    {"id":"farm_and_charm:chicken_wrapped_in_bacon","diet":"combat","points":3},
-    {"id":"farm_and_charm:farmers_bread","diet":"building","points":2},
-    {"id":"farm_and_charm:stuffed_rabbit","diet":"combat","points":3},
-    {"id":"farm_and_charm:stuffed_chicken","diet":"combat","points":3},
-    {"id":"farm_and_charm:potato_with_roast_meat","diet":"combat","points":3},
-    {"id":"farm_and_charm:baked_lamb_ham","diet":"building","points":2},
-    {"id":"farm_and_charm:farmers_breakfast","diet":"building","points":5},
-    {"id":"farm_and_charm:oat_pancake","diet":"adventuring","points":4},
-    {"id":"farm_and_charm:bacon_with_eggs","diet":"combat","points":3},
-    {"id":"farm_and_charm:lamb_with_corn","diet":"adventuring","points":3},
-    {"id":"farm_and_charm:grandmothers_strawberry_cake","diet":"adventuring","points":3},
-    {"id":"farm_and_charm:goulash","diet":"building","points":3},
-    {"id":"farm_and_charm:potato_soup","diet":"building","points":2},
-    {"id":"farm_and_charm:onion_soup","diet":"building","points":2},
-    {"id":"farm_and_charm:simple_tomato_soup","diet":"building","points":2},
-    {"id":"farm_and_charm:oatmeal_with_strawberries","diet":"building","points":2},
-    {"id":"farm_and_charm:farmer_salad","diet":"building","points":2},
-    {"id":"farm_and_charm:barley_soup","diet":"adventuring","points":2},
-    {"id":"farm_and_charm:pasta_with_onion_sauce","diet":"mining","points":2},
-    {"id":"brewinandchewin:ham_and_cheese_sandwich","diet":"mining","points":3},
-    {"id":"brewinandchewin:pizza_slice","diet":"mining","points":3},
-    {"id":"brewinandchewin:horror_lasagna","diet":"combat","points":4},
-    {"id":"brewinandchewin:scarlet_pierogies","diet":"adventuring","points":4},
-    {"id":"brewinandchewin:creamy_onion_soup","diet":"building","points":3},
-    {"id":"brewinandchewin:cheesy_pasta","diet":"building","points":3},
-    {"id":"brewinandchewin:vegetable_omelet","diet":"building","points":1},
-    {"id":"brewinandchewin:quiche_slice","diet":"building","points":3},
-    {"id":"brewinandchewin:kimchi","diet":"adventuring","points":1},
-    {"id":"brewinandchewin:jerky","diet":"adventuring","points":1},
-    {"id":"brewinandchewin:pickled_pickles","diet":"adventuring","points":1},
-    {"id":"brewinandchewin:kippers","diet":"adventuring","points":1},
-    {"id":"brewinandchewin:cocoa_fudge","diet":"building","points":2},
-    {"id":"brewinandchewin:flaxen_cheese_wedge","diet":"adventuring","points":2},
-    {"id":"brewinandchewin:scarlet_cheese_wedge","diet":"adventuring","points":2},
-    {"id":"brewinandchewin:fiery_fondue","diet":"adventuring","points":5},
-    {"id":"minecraft:carrot","diet":"mining","points":1},
-    {"id":"minecraft:beetroot","diet":"mining","points":1},
-    {"id":"minecraft:glow_berries","diet":"mining","points":1},
-    {"id":"minecraft:dried_kelp","diet":"adventuring","points":1},
-    {"id":"minecraft:chorus_fruit","diet":"adventuring","points":1},
-    {"id":"minecraft:cake","diet":"building","points":2},
-    {"id":"culturaldelights:cut_cucumber","diet":"adventuring","points":1},
-    {"id":"culturaldelights:cut_eggplant","diet":"adventuring","points":1},
-    {"id":"culturaldelights:avocado_toast","diet":"adventuring","points":2},
-    {"id":"culturaldelights:beef_burrito","diet":"combat","points":4},
-    {"id":"bakery:apple_cupcake","diet":"building","points":2},
-    {"id":"bakery:strawberry_cupcake","diet":"building","points":2},
-    {"id":"bakery:sweetberry_cupcake","diet":"building","points":2},
-    {"id":"candlelight:beetroot_salad","diet":"mining","points":3},
-    {"id":"candlelight:mushroom_soup","diet":"mining","points":3},
-    {"id":"candlelight:beef_with_mushroom_in_wine_and_potatoes","diet":"mining","points":4},
-    {"id":"candlelight:bolognese","diet":"combat","points":4},
-    {"id":"candlelight:chicken_alfredo","diet":"combat","points":4},
-    {"id":"candlelight:chicken_teriyaki","diet":"combat","points":4},
-    {"id":"candlelight:chicken_with_vegetables","diet":"combat","points":4},
-    {"id":"candlelight:fillet_steak","diet":"combat","points":4},
-    {"id":"candlelight:chocolate_mousse","diet":"building","points":2},
-    {"id":"candlelight:mozzarella","diet":"building","points":2},
-    {"id":"candlelight:khinkali","diet":"building","points":3},
-    {"id":"culturaldelights:avocado","diet":"adventuring","points":1},
-    {"id":"culturaldelights:cucumber","diet":"adventuring","points":1},
-    {"id":"culturaldelights:cut_avocado","diet":"adventuring","points":1},
-    {"id":"culturaldelights:cut_pickle","diet":"adventuring","points":1},
-    {"id":"culturaldelights:pickle","diet":"adventuring","points":1},
-    {"id":"culturaldelights:popcorn","diet":"adventuring","points":1},
-    {"id":"culturaldelights:tortilla_chips","diet":"adventuring","points":1},
-    {"id":"culturaldelights:calamari_roll","diet":"adventuring","points":2},
-    {"id":"culturaldelights:fish_taco","diet":"adventuring","points":2},
-    {"id":"culturaldelights:tropical_roll","diet":"adventuring","points":2},
-    {"id":"culturaldelights:cooked_squid","diet":"adventuring","points":2},
-    {"id":"culturaldelights:cooked_calamari","diet":"adventuring","points":2},
-    {"id":"culturaldelights:tortilla","diet":"building","points":1},
-    {"id":"culturaldelights:rice_ball","diet":"building","points":1},
-    {"id":"culturaldelights:corn_cob","diet":"building","points":1},
-    {"id":"culturaldelights:creamed_corn","diet":"building","points":2},
-    {"id":"culturaldelights:egg_roll","diet":"building","points":2},
-    {"id":"culturaldelights:midori_roll_slice","diet":"building","points":2},
-    {"id":"culturaldelights:smoked_corn","diet":"building","points":2},
-    {"id":"culturaldelights:midori_roll","diet":"building","points":3},
-    {"id":"culturaldelights:fried_eggplant_pasta","diet":"building","points":3},
-    {"id":"culturaldelights:eggplant","diet":"mining","points":1},
-    {"id":"culturaldelights:white_eggplant","diet":"mining","points":1},
-    {"id":"culturaldelights:smoked_cut_eggplant","diet":"mining","points":2},
-    {"id":"culturaldelights:smoked_eggplant","diet":"mining","points":2},
-    {"id":"culturaldelights:smoked_white_eggplant","diet":"mining","points":2},
-    {"id":"culturaldelights:smoked_tomato","diet":"mining","points":2},
-    {"id":"culturaldelights:eggplant_burger","diet":"mining","points":3},
-    {"id":"culturaldelights:hearty_salad","diet":"mining","points":3},
-    {"id":"culturaldelights:chicken_roll_slice","diet":"combat","points":2},
-    {"id":"culturaldelights:chicken_taco","diet":"combat","points":3},
-    {"id":"culturaldelights:chicken_roll","diet":"combat","points":3},
-    {"id":"culturaldelights:mutton_sandwich","diet":"combat","points":3},
-    {"id":"culturaldelights:pork_wrap","diet":"combat","points":3},
-    {"id":"culturaldelights:spicy_curry","diet":"combat","points":4},
-    {"id":"bakery:toast","diet":"building","points":1},
-    {"id":"bakery:chocolate_glazed_cookie","diet":"building","points":1},
-    {"id":"bakery:strawberry_glazed_cookie","diet":"building","points":1},
-    {"id":"bakery:sweetberry_glazed_cookie","diet":"building","points":1},
-    {"id":"bakery:misslilitu_biscuit","diet":"building","points":1},
-    {"id":"bakery:bread_with_jam","diet":"building","points":2},
-    {"id":"bakery:apple_pie_slice","diet":"building","points":2},
-    {"id":"bakery:bundt_cake_slice","diet":"building","points":2},
-    {"id":"bakery:chocolate_cake_slice","diet":"building","points":2},
-    {"id":"bakery:chocolate_gateau_slice","diet":"building","points":2},
-    {"id":"bakery:chocolate_tart_slice","diet":"building","points":2},
-    {"id":"bakery:cornet","diet":"building","points":2},
-    {"id":"bakery:croissant","diet":"building","points":2},
-    {"id":"bakery:glowberry_pie_slice","diet":"building","points":2},
-    {"id":"bakery:linzer_tart_slice","diet":"building","points":2},
-    {"id":"bakery:pudding_slice","diet":"building","points":2},
-    {"id":"bakery:strawberry_cake_slice","diet":"building","points":2},
-    {"id":"bakery:sweetberry_cake_slice","diet":"building","points":2},
-    {"id":"bakery:chocolate_truffle","diet":"building","points":2},
-    {"id":"bakery:sandwich","diet":"building","points":3},
-    {"id":"bakery:vegetable_sandwich","diet":"building","points":3},
-    {"id":"bakery:jam_roll","diet":"adventuring","points":2},
-    {"id":"bakery:grilled_salmon_sandwich","diet":"adventuring","points":2},
-    {"id":"bakery:grilled_bacon_sandwich","diet":"combat","points":3},
-    {"id":"aether:blue_berry","diet":"adventuring","points":1},
-    {"id":"aether:candy_cane","diet":"adventuring","points":1},
-    {"id":"aether:enchanted_berry","diet":"adventuring","points":2},
-    {"id":"aether:blue_gummy_swet","diet":"adventuring","points":3},
-    {"id":"aether:golden_gummy_swet","diet":"adventuring","points":3},
-    {"id":"aether:gingerbread_man","diet":"building","points":2},
-    {"id":"vinery:cherry","diet":"adventuring","points":1},
-    {"id":"vinery:red_grape","diet":"adventuring","points":1},
-    {"id":"vinery:white_grape","diet":"adventuring","points":1},
-    {"id":"vinery:jungle_grapes_red","diet":"adventuring","points":1},
-    {"id":"vinery:jungle_grapes_white","diet":"adventuring","points":1},
-    {"id":"vinery:savanna_grapes_red","diet":"adventuring","points":1},
-    {"id":"vinery:savanna_grapes_white","diet":"adventuring","points":1},
-    {"id":"vinery:taiga_grapes_red","diet":"adventuring","points":1},
-    {"id":"vinery:taiga_grapes_white","diet":"adventuring","points":1},
-    {"id":"bountifulfares:maize","diet":"building","points":1},
-    {"id":"bountifulfares:maize_bread","diet":"building","points":2},
-    {"id":"bountifulfares:walnut","diet":"adventuring","points":1},
-    {"id":"mynethersdelight:boiled_egg","diet":"combat","points":2},
-    {"id":"mynethersdelight:deviled_egg","diet":"combat","points":2},
-    {"id":"mynethersdelight:cooked_loin","diet":"combat","points":2},
-    {"id":"mynethersdelight:roasted_sausage","diet":"combat","points":2},
-    {"id":"mynethersdelight:roast_ear","diet":"combat","points":2},
-    {"id":"mynethersdelight:fried_hoglin_chop","diet":"combat","points":3},
-    {"id":"mynethersdelight:hot_wings","diet":"combat","points":3},
-    {"id":"mynethersdelight:hotdog","diet":"combat","points":3},
-    {"id":"mynethersdelight:chilidog","diet":"combat","points":3},
-    {"id":"mynethersdelight:spicy_skewer","diet":"combat","points":3},
-    {"id":"mynethersdelight:breakfast_sampler","diet":"combat","points":4},
-    {"id":"mynethersdelight:plate_of_striderloaf","diet":"combat","points":4},
-    {"id":"mynethersdelight:plate_of_cold_striderloaf","diet":"combat","points":4},
-    {"id":"mynethersdelight:plate_of_stuffed_hoglin","diet":"combat","points":4},
-    {"id":"mynethersdelight:plate_of_stuffed_hoglin_ham","diet":"combat","points":4},
-    {"id":"mynethersdelight:plate_of_stuffed_hoglin_snout","diet":"combat","points":4},
-    {"id":"mynethersdelight:spicy_hoglin_stew","diet":"combat","points":4},
-    {"id":"mynethersdelight:hot_wings_bucket","diet":"combat","points":5},
-    {"id":"mynethersdelight:rock_soup","diet":"mining","points":2},
-    {"id":"mynethersdelight:strider_with_grilled_fungus","diet":"mining","points":3},
-    {"id":"mynethersdelight:spicy_noodle_soup","diet":"mining","points":3},
-    {"id":"mynethersdelight:sausage_and_potatoes","diet":"mining","points":4},
-    {"id":"mynethersdelight:crimson_stroganoff","diet":"mining","points":4},
-    {"id":"mynethersdelight:spicy_curry","diet":"mining","points":4},
-    {"id":"mynethersdelight:strider_stew","diet":"mining","points":4},
-    {"id":"mynethersdelight:magma_cake_slice","diet":"building","points":2},
-    {"id":"mynethersdelight:plate_of_ghasta_with_cream","diet":"building","points":3},
-    {"id":"mynethersdelight:ghasmati","diet":"building","points":3},
-    {"id":"mynethersdelight:spicy_cotton","diet":"adventuring","points":1},
-    {"id":"mynethersdelight:hot_cream_cone","diet":"adventuring","points":2},
-    {"id":"mynethersdelight:burnt_roll","diet":"adventuring","points":2},
-    {"id":"mynethersdelight:ghast_salad","diet":"adventuring","points":3},
-    {"id":"bakery:chocolate_bread","diet":"building","points":2},
-    {"id":"bakery:donut","diet":"building","points":2},
-    {"id":"bakery:jam_sandwich","diet":"building","points":2},
-    {"id":"candlelight:omelet","diet":"combat","points":3},
-    {"id":"candlelight:pasta_with_bolognese","diet":"combat","points":4},
-    {"id":"candlelight:roastbeef_with_glazed_carrots","diet":"combat","points":4},
-    {"id":"candlelight:roasted_lamb_with_lettuce","diet":"combat","points":4},
-    {"id":"candlelight:salad","diet":"building","points":2},
-    {"id":"candlelight:pasta_with_lettuce","diet":"building","points":3},
-    {"id":"candlelight:pasta_with_mozzarella","diet":"building","points":3},
-    {"id":"candlelight:tomato_soup","diet":"mining","points":2},
-    {"id":"candlelight:salmon_on_white_wine","diet":"adventuring","points":4},
-    {"id":"candlelight:tropical_fish_supreme","diet":"adventuring","points":4},
-    {"id":"culturaldelights:elote","diet":"building","points":2},
-    {"id":"farm_and_charm:onion","diet":"mining","points":1},
-    {"id":"farm_and_charm:strawberry","diet":"adventuring","points":1},
-    {"id":"farm_and_charm:tomato","diet":"adventuring","points":1},
-    {"id":"farm_and_charm:lettuce","diet":"adventuring","points":1},
-    {"id":"farm_and_charm:corn","diet":"building","points":1},
-    {"id":"farmersdelight:onion","diet":"mining","points":1},
-    {"id":"farmersdelight:onion_soup","diet":"mining","points":3},
-    {"id":"farmersdelight:cabbage","diet":"building","points":1},
-    {"id":"farmersdelight:cabbage_leaf","diet":"building","points":1},
-    {"id":"farmersdelight:apple_pie_slice","diet":"building","points":2},
-    {"id":"farmersdelight:cake_slice","diet":"building","points":2},
-    {"id":"farmersdelight:chocolate_pie_slice","diet":"building","points":2},
-    {"id":"farmersdelight:pumpkin_pie_slice","diet":"building","points":2},
-    {"id":"farmersdelight:sweet_berry_cheesecake_slice","diet":"building","points":2},
-    {"id":"farmersdelight:gleaming_salad","diet":"building","points":2},
-    {"id":"farmersdelight:tomato","diet":"adventuring","points":1},
-    {"id":"deep_aether:goldenleaf_berries","diet":"adventuring","points":1},
-    {"id":"deep_aether:frozen_goldenleaf_berries","diet":"adventuring","points":1},
-    {"id":"deep_aether:cooked_aerglow_fish","diet":"adventuring","points":2},
-    {"id":"deep_aether:cooked_quail","diet":"combat","points":2},
-    {"id":"deep_aether:blue_squash_slice","diet":"mining","points":1},
-    {"id":"deep_aether:green_squash_slice","diet":"mining","points":1},
-    {"id":"deep_aether:purple_squash_slice","diet":"mining","points":1},
-    {"id":"netherexp:cooked_hogham","diet":"combat","points":3},
-    {"id":"netherexp:nether_pizza_slice","diet":"building","points":2},
-    {"id":"netherexp:glowcheese","diet":"mining","points":2},
-    {"id":"phantasm:behemoth_steak","diet":"combat","points":3},
-    {"id":"phantasm:oblifruit","diet":"adventuring","points":1},
-    {"id":"phantasm:pream_berry","diet":"adventuring","points":1},
-    {"id":"phantasm:pop_rock_candy","diet":"adventuring","points":1},
-    {"id":"phantasm:chorus_fruit_salad","diet":"adventuring","points":3},
-    {"id":"phantasm:pomb_slice","diet":"mining","points":1},
-    {"id":"galosphere:salted_jerky","diet":"adventuring","points":2},
-    {"id":"galosphere:lichen_cordyceps","diet":"mining","points":1},
-    {"id":"galosphere:golden_lichen_cordyceps","diet":"mining","points":2}
+    {
+      "id": "minecraft:potato",
+      "diet": "mining",
+      "points": 1
+    },
+    {
+      "id": "minecraft:baked_potato",
+      "diet": "mining",
+      "points": 2
+    },
+    {
+      "id": "minecraft:mushroom_stew",
+      "diet": "mining",
+      "points": 3
+    },
+    {
+      "id": "minecraft:beetroot_soup",
+      "diet": "mining",
+      "points": 3
+    },
+    {
+      "id": "minecraft:rabbit_stew",
+      "diet": "mining",
+      "points": 3
+    },
+    {
+      "id": "minecraft:suspicious_stew",
+      "diet": "mining",
+      "points": 3
+    },
+    {
+      "id": "minecraft:bread",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "minecraft:cookie",
+      "diet": "building",
+      "points": 1
+    },
+    {
+      "id": "minecraft:pumpkin_pie",
+      "diet": "building",
+      "points": 3
+    },
+    {
+      "id": "minecraft:apple",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "minecraft:melon_slice",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "minecraft:honey_bottle",
+      "diet": "adventuring",
+      "points": 2
+    },
+    {
+      "id": "minecraft:golden_carrot",
+      "diet": "adventuring",
+      "points": 3
+    },
+    {
+      "id": "minecraft:cooked_salmon",
+      "diet": "adventuring",
+      "points": 2
+    },
+    {
+      "id": "minecraft:cooked_cod",
+      "diet": "adventuring",
+      "points": 2
+    },
+    {
+      "id": "minecraft:sweet_berries",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "minecraft:cooked_beef",
+      "diet": "combat",
+      "points": 3
+    },
+    {
+      "id": "minecraft:cooked_porkchop",
+      "diet": "combat",
+      "points": 3
+    },
+    {
+      "id": "minecraft:cooked_chicken",
+      "diet": "combat",
+      "points": 2
+    },
+    {
+      "id": "minecraft:cooked_mutton",
+      "diet": "combat",
+      "points": 2
+    },
+    {
+      "id": "minecraft:cooked_rabbit",
+      "diet": "combat",
+      "points": 2
+    },
+    {
+      "id": "minecraft:golden_apple",
+      "diet": "combat",
+      "points": 4
+    },
+    {
+      "id": "minecraft:enchanted_golden_apple",
+      "diet": "combat",
+      "points": 6
+    },
+    {
+      "id": "farmersdelight:egg_sandwich",
+      "diet": "adventuring",
+      "points": 3
+    },
+    {
+      "id": "farmersdelight:sweet_berry_cookie",
+      "diet": "adventuring",
+      "points": 2
+    },
+    {
+      "id": "farmersdelight:honey_cookie",
+      "diet": "adventuring",
+      "points": 2
+    },
+    {
+      "id": "farmersdelight:melon_popsicle",
+      "diet": "building",
+      "points": 1
+    },
+    {
+      "id": "farmersdelight:glow_berry_custard",
+      "diet": "adventuring",
+      "points": 2
+    },
+    {
+      "id": "farmersdelight:fruit_salad",
+      "diet": "adventuring",
+      "points": 3
+    },
+    {
+      "id": "farmersdelight:dumplings",
+      "diet": "mining",
+      "points": 3
+    },
+    {
+      "id": "farmersdelight:mutton_wrap",
+      "diet": "building",
+      "points": 4
+    },
+    {
+      "id": "farmersdelight:bacon_sandwich",
+      "diet": "combat",
+      "points": 2
+    },
+    {
+      "id": "farmersdelight:cooked_bacon",
+      "diet": "combat",
+      "points": 2
+    },
+    {
+      "id": "farmersdelight:hamburger",
+      "diet": "mining",
+      "points": 4
+    },
+    {
+      "id": "farmersdelight:chicken_sandwich",
+      "diet": "combat",
+      "points": 3
+    },
+    {
+      "id": "farmersdelight:barbecue_stick",
+      "diet": "mining",
+      "points": 2
+    },
+    {
+      "id": "farmersdelight:nether_salad",
+      "diet": "mining",
+      "points": 2
+    },
+    {
+      "id": "farmersdelight:mixed_salad",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "farmersdelight:stuffed_potato",
+      "diet": "mining",
+      "points": 3
+    },
+    {
+      "id": "farmersdelight:cabbage_rolls",
+      "diet": "mining",
+      "points": 3
+    },
+    {
+      "id": "farmersdelight:salmon_roll",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "farmersdelight:cod_roll",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "farmersdelight:kelp_roll",
+      "diet": "building",
+      "points": 4
+    },
+    {
+      "id": "farmersdelight:kelp_roll_slice",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "farmersdelight:cooked_cod_slice",
+      "diet": "combat",
+      "points": 2
+    },
+    {
+      "id": "farmersdelight:cooked_rice",
+      "diet": "building",
+      "points": 1
+    },
+    {
+      "id": "farmersdelight:bone_broth",
+      "diet": "mining",
+      "points": 2
+    },
+    {
+      "id": "farmersdelight:cooked_mutton_chops",
+      "diet": "combat",
+      "points": 2
+    },
+    {
+      "id": "farmersdelight:cooked_salmon_slice",
+      "diet": "combat",
+      "points": 2
+    },
+    {
+      "id": "farmersdelight:cooked_chicken_cuts",
+      "diet": "combat",
+      "points": 2
+    },
+    {
+      "id": "farmersdelight:beef_patty",
+      "diet": "combat",
+      "points": 2
+    },
+    {
+      "id": "farmersdelight:fried_egg",
+      "diet": "combat",
+      "points": 1
+    },
+    {
+      "id": "farmersdelight:pumpkin_slice",
+      "diet": "mining",
+      "points": 2
+    },
+    {
+      "id": "farmersdelight:smoked_ham",
+      "diet": "combat",
+      "points": 2
+    },
+    {
+      "id": "farmersdelight:beef_stew",
+      "diet": "adventuring",
+      "points": 4
+    },
+    {
+      "id": "farmersdelight:pasta_with_mutton_chop",
+      "diet": "building",
+      "points": 3
+    },
+    {
+      "id": "farmersdelight:mushroom_rice",
+      "diet": "mining",
+      "points": 2
+    },
+    {
+      "id": "farmersdelight:roasted_mutton_chops",
+      "diet": "combat",
+      "points": 3
+    },
+    {
+      "id": "farmersdelight:vegetable_noodles",
+      "diet": "mining",
+      "points": 3
+    },
+    {
+      "id": "farmersdelight:ratatouille",
+      "diet": "mining",
+      "points": 3
+    },
+    {
+      "id": "farmersdelight:steak_and_potatoes",
+      "diet": "combat",
+      "points": 5
+    },
+    {
+      "id": "farmersdelight:squid_ink_pasta",
+      "diet": "building",
+      "points": 3
+    },
+    {
+      "id": "farmersdelight:roast_chicken",
+      "diet": "combat",
+      "points": 3
+    },
+    {
+      "id": "farmersdelight:stuffed_pumpkin",
+      "diet": "building",
+      "points": 3
+    },
+    {
+      "id": "farmersdelight:shepherds_pie",
+      "diet": "combat",
+      "points": 4
+    },
+    {
+      "id": "farmersdelight:honey_glazed_ham",
+      "diet": "combat",
+      "points": 3
+    },
+    {
+      "id": "farmersdelight:fish_stew",
+      "diet": "mining",
+      "points": 3
+    },
+    {
+      "id": "farmersdelight:pasta_with_meatballs",
+      "diet": "combat",
+      "points": 4
+    },
+    {
+      "id": "farmersdelight:vegetable_soup",
+      "diet": "mining",
+      "points": 3
+    },
+    {
+      "id": "farmersdelight:chicken_soup",
+      "diet": "building",
+      "points": 3
+    },
+    {
+      "id": "farmersdelight:pumpkin_soup",
+      "diet": "mining",
+      "points": 3
+    },
+    {
+      "id": "farmersdelight:baked_cod_stew",
+      "diet": "mining",
+      "points": 3
+    },
+    {
+      "id": "farmersdelight:noodle_soup",
+      "diet": "building",
+      "points": 3
+    },
+    {
+      "id": "farmersdelight:bacon_and_eggs",
+      "diet": "adventuring",
+      "points": 3
+    },
+    {
+      "id": "farmersdelight:fried_rice",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "farmersdelight:grilled_salmon",
+      "diet": "adventuring",
+      "points": 3
+    },
+    {
+      "id": "bountifulfares:berry_stuffed_potato",
+      "diet": "mining",
+      "points": 3
+    },
+    {
+      "id": "bountifulfares:maize_stuffed_potato",
+      "diet": "mining",
+      "points": 2
+    },
+    {
+      "id": "bountifulfares:warped_chow",
+      "diet": "adventuring",
+      "points": 3
+    },
+    {
+      "id": "bountifulfares:custard",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "bountifulfares:piquant_custard",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "bountifulfares:passion_custard",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "bountifulfares:ancient_custard",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "bountifulfares:leek",
+      "diet": "mining",
+      "points": 1
+    },
+    {
+      "id": "bountifulfares:candied_orange",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "bountifulfares:candied_plum",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "bountifulfares:candied_apple",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "bountifulfares:fish_stew",
+      "diet": "adventuring",
+      "points": 2
+    },
+    {
+      "id": "bountifulfares:apple_stew",
+      "diet": "adventuring",
+      "points": 2
+    },
+    {
+      "id": "bountifulfares:stone_stew",
+      "diet": "mining",
+      "points": 2
+    },
+    {
+      "id": "bountifulfares:bountiful_stew",
+      "diet": "adventuring",
+      "points": 2
+    },
+    {
+      "id": "bountifulfares:candied_lemon",
+      "diet": "building",
+      "points": 1
+    },
+    {
+      "id": "bountifulfares:forest_medley",
+      "diet": "adventuring",
+      "points": 3
+    },
+    {
+      "id": "bountifulfares:crusted_beef",
+      "diet": "combat",
+      "points": 4
+    },
+    {
+      "id": "bountifulfares:meadow_medley",
+      "diet": "adventuring",
+      "points": 3
+    },
+    {
+      "id": "bountifulfares:piquant_candy",
+      "diet": "building",
+      "points": 1
+    },
+    {
+      "id": "bountifulfares:cocoa_custard",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "bountifulfares:arid_medley",
+      "diet": "adventuring",
+      "points": 3
+    },
+    {
+      "id": "bountifulfares:passion_glazed_salmon",
+      "diet": "adventuring",
+      "points": 3
+    },
+    {
+      "id": "bountifulfares:lapisberries",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "bountifulfares:crimson_chow",
+      "diet": "adventuring",
+      "points": 3
+    },
+    {
+      "id": "bountifulfares:coastal_medley",
+      "diet": "adventuring",
+      "points": 3
+    },
+    {
+      "id": "bountifulfares:sour_candy",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "bountifulfares:bitter_candy",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "bountifulfares:leek_stew",
+      "diet": "mining",
+      "points": 2
+    },
+    {
+      "id": "bountifulfares:mushroom_stuffed_potato",
+      "diet": "mining",
+      "points": 3
+    },
+    {
+      "id": "bountifulfares:walnut_cookie",
+      "diet": "building",
+      "points": 1
+    },
+    {
+      "id": "bountifulfares:candy",
+      "diet": "building",
+      "points": 1
+    },
+    {
+      "id": "bountifulfares:elderberries",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "bountifulfares:passion_fruit",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "bountifulfares:spongekin_slice",
+      "diet": "mining",
+      "points": 1
+    },
+    {
+      "id": "bountifulfares:plum",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "bountifulfares:lemon",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "bountifulfares:orange",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "bountifulfares:hoary_apple",
+      "diet": "mining",
+      "points": 1
+    },
+    {
+      "id": "farm_and_charm:corn_grits",
+      "diet": "mining",
+      "points": 2
+    },
+    {
+      "id": "farm_and_charm:barley_patties_with_potatoes",
+      "diet": "adventuring",
+      "points": 4
+    },
+    {
+      "id": "farm_and_charm:beef_patty_with_vegetables",
+      "diet": "combat",
+      "points": 4
+    },
+    {
+      "id": "farm_and_charm:sausage_with_oat_patty",
+      "diet": "adventuring",
+      "points": 4
+    },
+    {
+      "id": "farm_and_charm:roasted_chicken",
+      "diet": "combat",
+      "points": 3
+    },
+    {
+      "id": "farm_and_charm:roasted_corn",
+      "diet": "mining",
+      "points": 2
+    },
+    {
+      "id": "farm_and_charm:cooked_salmon",
+      "diet": "adventuring",
+      "points": 3
+    },
+    {
+      "id": "farm_and_charm:cooked_cod",
+      "diet": "adventuring",
+      "points": 3
+    },
+    {
+      "id": "farm_and_charm:chicken_wrapped_in_bacon",
+      "diet": "combat",
+      "points": 3
+    },
+    {
+      "id": "farm_and_charm:farmers_bread",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "farm_and_charm:stuffed_rabbit",
+      "diet": "combat",
+      "points": 3
+    },
+    {
+      "id": "farm_and_charm:stuffed_chicken",
+      "diet": "combat",
+      "points": 3
+    },
+    {
+      "id": "farm_and_charm:potato_with_roast_meat",
+      "diet": "combat",
+      "points": 3
+    },
+    {
+      "id": "farm_and_charm:baked_lamb_ham",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "farm_and_charm:farmers_breakfast",
+      "diet": "building",
+      "points": 5
+    },
+    {
+      "id": "farm_and_charm:oat_pancake",
+      "diet": "adventuring",
+      "points": 4
+    },
+    {
+      "id": "farm_and_charm:bacon_with_eggs",
+      "diet": "combat",
+      "points": 3
+    },
+    {
+      "id": "farm_and_charm:lamb_with_corn",
+      "diet": "adventuring",
+      "points": 3
+    },
+    {
+      "id": "farm_and_charm:grandmothers_strawberry_cake",
+      "diet": "adventuring",
+      "points": 3
+    },
+    {
+      "id": "farm_and_charm:goulash",
+      "diet": "building",
+      "points": 3
+    },
+    {
+      "id": "farm_and_charm:potato_soup",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "farm_and_charm:onion_soup",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "farm_and_charm:simple_tomato_soup",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "farm_and_charm:oatmeal_with_strawberries",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "farm_and_charm:farmer_salad",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "farm_and_charm:barley_soup",
+      "diet": "adventuring",
+      "points": 2
+    },
+    {
+      "id": "farm_and_charm:pasta_with_onion_sauce",
+      "diet": "mining",
+      "points": 2
+    },
+    {
+      "id": "brewinandchewin:ham_and_cheese_sandwich",
+      "diet": "mining",
+      "points": 3
+    },
+    {
+      "id": "brewinandchewin:pizza_slice",
+      "diet": "mining",
+      "points": 3
+    },
+    {
+      "id": "brewinandchewin:horror_lasagna",
+      "diet": "combat",
+      "points": 4
+    },
+    {
+      "id": "brewinandchewin:scarlet_pierogies",
+      "diet": "adventuring",
+      "points": 4
+    },
+    {
+      "id": "brewinandchewin:creamy_onion_soup",
+      "diet": "building",
+      "points": 3
+    },
+    {
+      "id": "brewinandchewin:cheesy_pasta",
+      "diet": "building",
+      "points": 3
+    },
+    {
+      "id": "brewinandchewin:vegetable_omelet",
+      "diet": "building",
+      "points": 1
+    },
+    {
+      "id": "brewinandchewin:quiche_slice",
+      "diet": "building",
+      "points": 3
+    },
+    {
+      "id": "brewinandchewin:kimchi",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "brewinandchewin:jerky",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "brewinandchewin:pickled_pickles",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "brewinandchewin:kippers",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "brewinandchewin:cocoa_fudge",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "brewinandchewin:flaxen_cheese_wedge",
+      "diet": "adventuring",
+      "points": 2
+    },
+    {
+      "id": "brewinandchewin:scarlet_cheese_wedge",
+      "diet": "adventuring",
+      "points": 2
+    },
+    {
+      "id": "brewinandchewin:fiery_fondue",
+      "diet": "adventuring",
+      "points": 5
+    },
+    {
+      "id": "minecraft:carrot",
+      "diet": "mining",
+      "points": 1
+    },
+    {
+      "id": "minecraft:beetroot",
+      "diet": "mining",
+      "points": 1
+    },
+    {
+      "id": "minecraft:glow_berries",
+      "diet": "mining",
+      "points": 1
+    },
+    {
+      "id": "minecraft:dried_kelp",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "minecraft:chorus_fruit",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "minecraft:cake",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "culturaldelights:cut_cucumber",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "culturaldelights:cut_eggplant",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "culturaldelights:avocado_toast",
+      "diet": "adventuring",
+      "points": 2
+    },
+    {
+      "id": "culturaldelights:beef_burrito",
+      "diet": "combat",
+      "points": 4
+    },
+    {
+      "id": "bakery:apple_cupcake",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "bakery:strawberry_cupcake",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "bakery:sweetberry_cupcake",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "candlelight:beetroot_salad",
+      "diet": "mining",
+      "points": 3
+    },
+    {
+      "id": "candlelight:mushroom_soup",
+      "diet": "mining",
+      "points": 3
+    },
+    {
+      "id": "candlelight:beef_with_mushroom_in_wine_and_potatoes",
+      "diet": "mining",
+      "points": 4
+    },
+    {
+      "id": "candlelight:bolognese",
+      "diet": "combat",
+      "points": 4
+    },
+    {
+      "id": "candlelight:chicken_alfredo",
+      "diet": "combat",
+      "points": 4
+    },
+    {
+      "id": "candlelight:chicken_teriyaki",
+      "diet": "combat",
+      "points": 4
+    },
+    {
+      "id": "candlelight:chicken_with_vegetables",
+      "diet": "combat",
+      "points": 4
+    },
+    {
+      "id": "candlelight:fillet_steak",
+      "diet": "combat",
+      "points": 4
+    },
+    {
+      "id": "candlelight:chocolate_mousse",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "candlelight:mozzarella",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "candlelight:khinkali",
+      "diet": "building",
+      "points": 3
+    },
+    {
+      "id": "culturaldelights:avocado",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "culturaldelights:cucumber",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "culturaldelights:cut_avocado",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "culturaldelights:cut_pickle",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "culturaldelights:pickle",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "culturaldelights:popcorn",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "culturaldelights:tortilla_chips",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "culturaldelights:calamari_roll",
+      "diet": "adventuring",
+      "points": 2
+    },
+    {
+      "id": "culturaldelights:fish_taco",
+      "diet": "adventuring",
+      "points": 2
+    },
+    {
+      "id": "culturaldelights:tropical_roll",
+      "diet": "adventuring",
+      "points": 2
+    },
+    {
+      "id": "culturaldelights:cooked_squid",
+      "diet": "adventuring",
+      "points": 2
+    },
+    {
+      "id": "culturaldelights:cooked_calamari",
+      "diet": "adventuring",
+      "points": 2
+    },
+    {
+      "id": "culturaldelights:tortilla",
+      "diet": "building",
+      "points": 1
+    },
+    {
+      "id": "culturaldelights:rice_ball",
+      "diet": "building",
+      "points": 1
+    },
+    {
+      "id": "culturaldelights:corn_cob",
+      "diet": "building",
+      "points": 1
+    },
+    {
+      "id": "culturaldelights:creamed_corn",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "culturaldelights:egg_roll",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "culturaldelights:midori_roll_slice",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "culturaldelights:smoked_corn",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "culturaldelights:midori_roll",
+      "diet": "building",
+      "points": 3
+    },
+    {
+      "id": "culturaldelights:fried_eggplant_pasta",
+      "diet": "building",
+      "points": 3
+    },
+    {
+      "id": "culturaldelights:eggplant",
+      "diet": "mining",
+      "points": 1
+    },
+    {
+      "id": "culturaldelights:white_eggplant",
+      "diet": "mining",
+      "points": 1
+    },
+    {
+      "id": "culturaldelights:smoked_cut_eggplant",
+      "diet": "mining",
+      "points": 2
+    },
+    {
+      "id": "culturaldelights:smoked_eggplant",
+      "diet": "mining",
+      "points": 2
+    },
+    {
+      "id": "culturaldelights:smoked_white_eggplant",
+      "diet": "mining",
+      "points": 2
+    },
+    {
+      "id": "culturaldelights:smoked_tomato",
+      "diet": "mining",
+      "points": 2
+    },
+    {
+      "id": "culturaldelights:eggplant_burger",
+      "diet": "mining",
+      "points": 3
+    },
+    {
+      "id": "culturaldelights:hearty_salad",
+      "diet": "mining",
+      "points": 3
+    },
+    {
+      "id": "culturaldelights:chicken_roll_slice",
+      "diet": "combat",
+      "points": 2
+    },
+    {
+      "id": "culturaldelights:chicken_taco",
+      "diet": "combat",
+      "points": 3
+    },
+    {
+      "id": "culturaldelights:chicken_roll",
+      "diet": "combat",
+      "points": 3
+    },
+    {
+      "id": "culturaldelights:mutton_sandwich",
+      "diet": "combat",
+      "points": 3
+    },
+    {
+      "id": "culturaldelights:pork_wrap",
+      "diet": "combat",
+      "points": 3
+    },
+    {
+      "id": "culturaldelights:spicy_curry",
+      "diet": "combat",
+      "points": 4
+    },
+    {
+      "id": "bakery:toast",
+      "diet": "building",
+      "points": 1
+    },
+    {
+      "id": "bakery:chocolate_glazed_cookie",
+      "diet": "building",
+      "points": 1
+    },
+    {
+      "id": "bakery:strawberry_glazed_cookie",
+      "diet": "building",
+      "points": 1
+    },
+    {
+      "id": "bakery:sweetberry_glazed_cookie",
+      "diet": "building",
+      "points": 1
+    },
+    {
+      "id": "bakery:misslilitu_biscuit",
+      "diet": "building",
+      "points": 1
+    },
+    {
+      "id": "bakery:bread_with_jam",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "bakery:apple_pie_slice",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "bakery:bundt_cake_slice",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "bakery:chocolate_cake_slice",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "bakery:chocolate_gateau_slice",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "bakery:chocolate_tart_slice",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "bakery:cornet",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "bakery:croissant",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "bakery:glowberry_pie_slice",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "bakery:linzer_tart_slice",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "bakery:pudding_slice",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "bakery:strawberry_cake_slice",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "bakery:sweetberry_cake_slice",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "bakery:chocolate_truffle",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "bakery:sandwich",
+      "diet": "building",
+      "points": 3
+    },
+    {
+      "id": "bakery:vegetable_sandwich",
+      "diet": "building",
+      "points": 3
+    },
+    {
+      "id": "bakery:jam_roll",
+      "diet": "adventuring",
+      "points": 2
+    },
+    {
+      "id": "bakery:grilled_salmon_sandwich",
+      "diet": "adventuring",
+      "points": 2
+    },
+    {
+      "id": "bakery:grilled_bacon_sandwich",
+      "diet": "combat",
+      "points": 3
+    },
+    {
+      "id": "aether:blue_berry",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "aether:candy_cane",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "aether:enchanted_berry",
+      "diet": "adventuring",
+      "points": 2
+    },
+    {
+      "id": "aether:blue_gummy_swet",
+      "diet": "adventuring",
+      "points": 3
+    },
+    {
+      "id": "aether:golden_gummy_swet",
+      "diet": "adventuring",
+      "points": 3
+    },
+    {
+      "id": "aether:gingerbread_man",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "vinery:cherry",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "vinery:red_grape",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "vinery:white_grape",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "vinery:jungle_grapes_red",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "vinery:jungle_grapes_white",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "vinery:savanna_grapes_red",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "vinery:savanna_grapes_white",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "vinery:taiga_grapes_red",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "vinery:taiga_grapes_white",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "bountifulfares:maize",
+      "diet": "building",
+      "points": 1
+    },
+    {
+      "id": "bountifulfares:maize_bread",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "bountifulfares:walnut",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "mynethersdelight:boiled_egg",
+      "diet": "combat",
+      "points": 2
+    },
+    {
+      "id": "mynethersdelight:deviled_egg",
+      "diet": "combat",
+      "points": 2
+    },
+    {
+      "id": "mynethersdelight:cooked_loin",
+      "diet": "combat",
+      "points": 2
+    },
+    {
+      "id": "mynethersdelight:roasted_sausage",
+      "diet": "combat",
+      "points": 2
+    },
+    {
+      "id": "mynethersdelight:roast_ear",
+      "diet": "combat",
+      "points": 2
+    },
+    {
+      "id": "mynethersdelight:fried_hoglin_chop",
+      "diet": "combat",
+      "points": 3
+    },
+    {
+      "id": "mynethersdelight:hot_wings",
+      "diet": "combat",
+      "points": 3
+    },
+    {
+      "id": "mynethersdelight:hotdog",
+      "diet": "combat",
+      "points": 3
+    },
+    {
+      "id": "mynethersdelight:chilidog",
+      "diet": "combat",
+      "points": 3
+    },
+    {
+      "id": "mynethersdelight:spicy_skewer",
+      "diet": "combat",
+      "points": 3
+    },
+    {
+      "id": "mynethersdelight:breakfast_sampler",
+      "diet": "combat",
+      "points": 4
+    },
+    {
+      "id": "mynethersdelight:plate_of_striderloaf",
+      "diet": "combat",
+      "points": 4
+    },
+    {
+      "id": "mynethersdelight:plate_of_cold_striderloaf",
+      "diet": "combat",
+      "points": 4
+    },
+    {
+      "id": "mynethersdelight:plate_of_stuffed_hoglin",
+      "diet": "combat",
+      "points": 4
+    },
+    {
+      "id": "mynethersdelight:plate_of_stuffed_hoglin_ham",
+      "diet": "combat",
+      "points": 4
+    },
+    {
+      "id": "mynethersdelight:plate_of_stuffed_hoglin_snout",
+      "diet": "combat",
+      "points": 4
+    },
+    {
+      "id": "mynethersdelight:spicy_hoglin_stew",
+      "diet": "combat",
+      "points": 4
+    },
+    {
+      "id": "mynethersdelight:hot_wings_bucket",
+      "diet": "combat",
+      "points": 5
+    },
+    {
+      "id": "mynethersdelight:rock_soup",
+      "diet": "mining",
+      "points": 2
+    },
+    {
+      "id": "mynethersdelight:strider_with_grilled_fungus",
+      "diet": "mining",
+      "points": 3
+    },
+    {
+      "id": "mynethersdelight:spicy_noodle_soup",
+      "diet": "mining",
+      "points": 3
+    },
+    {
+      "id": "mynethersdelight:sausage_and_potatoes",
+      "diet": "mining",
+      "points": 4
+    },
+    {
+      "id": "mynethersdelight:crimson_stroganoff",
+      "diet": "mining",
+      "points": 4
+    },
+    {
+      "id": "mynethersdelight:spicy_curry",
+      "diet": "mining",
+      "points": 4
+    },
+    {
+      "id": "mynethersdelight:strider_stew",
+      "diet": "mining",
+      "points": 4
+    },
+    {
+      "id": "mynethersdelight:magma_cake_slice",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "mynethersdelight:plate_of_ghasta_with_cream",
+      "diet": "building",
+      "points": 3
+    },
+    {
+      "id": "mynethersdelight:spicy_cotton",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "mynethersdelight:hot_cream_cone",
+      "diet": "adventuring",
+      "points": 2
+    },
+    {
+      "id": "mynethersdelight:burnt_roll",
+      "diet": "adventuring",
+      "points": 2
+    },
+    {
+      "id": "mynethersdelight:ghast_salad",
+      "diet": "adventuring",
+      "points": 3
+    },
+    {
+      "id": "candlelight:omelet",
+      "diet": "combat",
+      "points": 3
+    },
+    {
+      "id": "candlelight:pasta_with_bolognese",
+      "diet": "combat",
+      "points": 4
+    },
+    {
+      "id": "candlelight:roastbeef_with_glazed_carrots",
+      "diet": "combat",
+      "points": 4
+    },
+    {
+      "id": "candlelight:roasted_lamb_with_lettuce",
+      "diet": "combat",
+      "points": 4
+    },
+    {
+      "id": "candlelight:salad",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "candlelight:pasta_with_lettuce",
+      "diet": "building",
+      "points": 3
+    },
+    {
+      "id": "candlelight:pasta_with_mozzarella",
+      "diet": "building",
+      "points": 3
+    },
+    {
+      "id": "candlelight:tomato_soup",
+      "diet": "mining",
+      "points": 2
+    },
+    {
+      "id": "candlelight:salmon_on_white_wine",
+      "diet": "adventuring",
+      "points": 4
+    },
+    {
+      "id": "candlelight:tropical_fish_supreme",
+      "diet": "adventuring",
+      "points": 4
+    },
+    {
+      "id": "culturaldelights:elote",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "farm_and_charm:onion",
+      "diet": "mining",
+      "points": 1
+    },
+    {
+      "id": "farm_and_charm:strawberry",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "farm_and_charm:tomato",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "farm_and_charm:lettuce",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "farm_and_charm:corn",
+      "diet": "building",
+      "points": 1
+    },
+    {
+      "id": "farmersdelight:onion",
+      "diet": "mining",
+      "points": 1
+    },
+    {
+      "id": "farmersdelight:onion_soup",
+      "diet": "mining",
+      "points": 3
+    },
+    {
+      "id": "farmersdelight:cabbage",
+      "diet": "building",
+      "points": 1
+    },
+    {
+      "id": "farmersdelight:cabbage_leaf",
+      "diet": "building",
+      "points": 1
+    },
+    {
+      "id": "farmersdelight:apple_pie_slice",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "farmersdelight:cake_slice",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "farmersdelight:chocolate_pie_slice",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "farmersdelight:pumpkin_pie_slice",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "farmersdelight:sweet_berry_cheesecake_slice",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "farmersdelight:gleaming_salad",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "farmersdelight:tomato",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "deep_aether:goldenleaf_berries",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "deep_aether:frozen_goldenleaf_berries",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "deep_aether:cooked_aerglow_fish",
+      "diet": "adventuring",
+      "points": 2
+    },
+    {
+      "id": "deep_aether:cooked_quail",
+      "diet": "combat",
+      "points": 2
+    },
+    {
+      "id": "deep_aether:blue_squash_slice",
+      "diet": "mining",
+      "points": 1
+    },
+    {
+      "id": "deep_aether:green_squash_slice",
+      "diet": "mining",
+      "points": 1
+    },
+    {
+      "id": "deep_aether:purple_squash_slice",
+      "diet": "mining",
+      "points": 1
+    },
+    {
+      "id": "netherexp:cooked_hogham",
+      "diet": "combat",
+      "points": 3
+    },
+    {
+      "id": "netherexp:nether_pizza_slice",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "netherexp:glowcheese",
+      "diet": "mining",
+      "points": 2
+    },
+    {
+      "id": "phantasm:behemoth_steak",
+      "diet": "combat",
+      "points": 3
+    },
+    {
+      "id": "phantasm:oblifruit",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "phantasm:pream_berry",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "phantasm:pop_rock_candy",
+      "diet": "adventuring",
+      "points": 1
+    },
+    {
+      "id": "phantasm:chorus_fruit_salad",
+      "diet": "adventuring",
+      "points": 3
+    },
+    {
+      "id": "phantasm:pomb_slice",
+      "diet": "mining",
+      "points": 1
+    },
+    {
+      "id": "galosphere:salted_jerky",
+      "diet": "adventuring",
+      "points": 2
+    },
+    {
+      "id": "galosphere:lichen_cordyceps",
+      "diet": "mining",
+      "points": 1
+    },
+    {
+      "id": "galosphere:golden_lichen_cordyceps",
+      "diet": "mining",
+      "points": 2
+    },
+    {
+      "id": "bakery:baguette",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "bakery:braided_bread",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "bakery:bread",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "bakery:bun",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "bakery:crusty_bread",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "bakery:waffle",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "bountifulfares:apple_compote_jar",
+      "diet": "adventuring",
+      "points": 2
+    },
+    {
+      "id": "bountifulfares:hoary_compote_jar",
+      "diet": "adventuring",
+      "points": 2
+    },
+    {
+      "id": "bountifulfares:lemon_compote_jar",
+      "diet": "adventuring",
+      "points": 2
+    },
+    {
+      "id": "bountifulfares:orange_compote_jar",
+      "diet": "adventuring",
+      "points": 2
+    },
+    {
+      "id": "bountifulfares:plum_compote_jar",
+      "diet": "adventuring",
+      "points": 2
+    },
+    {
+      "id": "candlelight:beef_wellington",
+      "diet": "combat",
+      "points": 4
+    },
+    {
+      "id": "candlelight:pork_ribs",
+      "diet": "combat",
+      "points": 4
+    },
+    {
+      "id": "candlelight:fresh_garden_salad",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "candlelight:tomato_mozzarella_salad",
+      "diet": "building",
+      "points": 2
+    },
+    {
+      "id": "candlelight:lasagne",
+      "diet": "building",
+      "points": 4
+    },
+    {
+      "id": "candlelight:harvest_plate",
+      "diet": "mining",
+      "points": 3
+    },
+    {
+      "id": "vinery:apple_mash",
+      "diet": "adventuring",
+      "points": 1
+    }
   ]
 }
