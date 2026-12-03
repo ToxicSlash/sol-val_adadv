@@ -1775,6 +1775,16 @@
       "id": "vinery:apple_mash",
       "diet": "adventuring",
       "points": 1
+    },
+    {
+      "id": "netherexp:cerebrage",
+      "diet": "mining",
+      "points": 1
+    },
+    {
+      "id": "phantasm:eggs_nihilo",
+      "diet": "combat",
+      "points": 2
     }
   ]
 }
