@@ -1,6 +1,12 @@
 name: Targeted food registry fixture
 on:
   workflow_dispatch:
+    inputs:
+      suite:
+        description: Reduced registry providers
+        type: choice
+        options: [dimensions, farming]
+        default: dimensions
   push:
     branches: [dev]
     paths:
@@ -70,6 +76,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Audit reduced installed farming closure
+      - name: Audit selected reduced installed provider closure
         run: |
-          "%PYTHON_EXE%" tools/verify_diet_runtime.py fabric/build/libs
+          "%PYTHON_EXE%" tools/verify_diet_runtime.py fabric/build/libs --suite "${{ inputs.suite || 'dimensions' }}"

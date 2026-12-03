@@ -2,6 +2,7 @@
 Run only on a disposable root; no config, worlds or scripts copied from the live pack.
 """
 from collections import deque
+import argparse
 import hashlib
 import io
 import json
@@ -19,6 +20,8 @@ import zipfile
 
 TARGETS = ("farmersdelight", "bountifulfares", "farm_and_charm", "brewinandchewin",
            "culturaldelights", "bakery", "candlelight", "vinery", "mynethersdelight")
+DIMENSIONS = ("aether", "deep_aether", "phantasm", "eldritch_end", "repurposed-end", "netherexp", "galosphere")
+DIMENSION_FOOD_PROVIDERS = {"aether", "deep_aether", "phantasm", "netherexp", "galosphere"}
 SHARED = ("fabric-api", "architectury", "cloth-config", "modernfix")
 REPLACED = {"sol_valheim", "solvalheimtickfix"}
 SYSTEM = {"fabricloader", "minecraft", "java"}
@@ -156,7 +159,7 @@ def read_rows(log, offset):
         return offset, []
     return offset + last + 1, data[:last+1].decode("utf-8", errors="replace").splitlines()
 
-def run_fixture(distribution, selected):
+def run_fixture(distribution, selected, suite):
     with tempfile.TemporaryDirectory(prefix="sol-diet-", dir=os.environ.get("RUNNER_TEMP")) as directory:
         root = Path(directory)
         mods = root / "mods"
@@ -230,11 +233,12 @@ def run_fixture(distribution, selected):
                     time.sleep(.5)
                 if not ready or summary is None or errors:
                     raise RuntimeError("Incomplete runtime report or item inspection errors: " + str(errors))
-                expected = set(TARGETS)
+                expected = set(TARGETS) if suite == "farming" else DIMENSION_FOOD_PROVIDERS
                 found = {key.split(":")[0] for key, row in rows.items() if row["kind"] in {"edible", "drink", "custom_eat", "vanilla_cake"}}
                 if expected - found:
                     raise RuntimeError("No registered food/drink rows in expected providers: " + str(expected-found))
-                for id in ("minecraft:apple", "farmersdelight:stuffed_potato", "mynethersdelight:cooked_loin"):
+                witnesses = ("minecraft:apple", "farmersdelight:stuffed_potato", "mynethersdelight:cooked_loin") if suite == "farming" else ("minecraft:apple", "aether:blue_berry", "deep_aether:cooked_quail", "phantasm:behemoth_steak", "netherexp:cooked_hogham", "galosphere:salted_jerky")
+                for id in witnesses:
                     row = rows.get(id)
                     if not row or row["state"] != "mapped" or not row["item_edible"] or not row.get("feature_enabled"):
                         raise RuntimeError("Expected mapped edible witness missing: " + id)
@@ -248,7 +252,7 @@ def run_fixture(distribution, selected):
                 proc.stdin.flush()
                 if proc.wait(timeout=40) != 0:
                     raise RuntimeError("Server stop returned nonzero")
-                print("SOL_DIET_FIXTURE_PASS registry-only rows=", len(rows), "missing=", len(missing), flush=True)
+                print("SOL_DIET_FIXTURE_PASS registry-only suite=", suite, "rows=", len(rows), "missing=", len(missing), flush=True)
             except BaseException:
                 print("\n".join(log.read_text(encoding="utf-8", errors="replace").splitlines()[-100:]), flush=True)
                 raise
@@ -261,14 +265,21 @@ def run_fixture(distribution, selected):
                     proc.wait(timeout=20)
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("distribution", type=Path)
+    parser.add_argument("--suite", choices=("farming", "dimensions"), default="farming")
+    args = parser.parse_args()
     instance = next((path for path in instance_paths() if (path / "mods").is_dir()), None)
     if instance is None:
         raise RuntimeError("Installed pack unavailable; set ADADV_INSTANCE_PATH on visual runner")
-    distribution = find_distribution(Path(sys.argv[1]))
-    selected = dependency_closure(inventory(instance), TARGETS)
+    distribution = find_distribution(args.distribution)
+    providers = inventory(instance)
+    targets = TARGETS if args.suite == "farming" else DIMENSIONS
+    selected = dependency_closure(providers, targets)
+    print("SOL_FIXTURE_SUITE", args.suite, "targets=", targets, "jars=", len(selected), flush=True)
     if len(selected) > 50:
         raise RuntimeError("Unexpectedly large reduced dependency closure: " + str(len(selected)))
-    run_fixture(distribution, selected)
+    run_fixture(distribution, selected, args.suite)
 
 if __name__ == "__main__":
     main()
