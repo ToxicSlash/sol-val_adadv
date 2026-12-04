@@ -1,6 +1,7 @@
 package vice.sol_valheim.fabric;
 
 import com.mojang.authlib.GameProfile;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.MinecraftServer;
@@ -11,6 +12,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import vice.sol_valheim.ConsumptionSystem;
 import vice.sol_valheim.FoodSync;
+import vice.sol_valheim.DietCategory;
+import vice.sol_valheim.DietEffects;
+import vice.sol_valheim.accessors.DietDataAccessor;
 import vice.sol_valheim.ModConfig;
 import vice.sol_valheim.SOLValheim;
 import vice.sol_valheim.accessors.PlayerEntityMixinDataAccessor;
@@ -28,11 +32,26 @@ final class PlayerConsumptionRegression {
 
     private static final class FixturePlayer extends ServerPlayer {
         FixturePlayer(MinecraftServer server) {
+            this(server, true);
+        }
+
+        FixturePlayer(MinecraftServer server, boolean attachListener) {
             super(server, server.overworld(),
                     new GameProfile(UUID.fromString("3cbd836e-1659-4b9c-b4fd-199ac9c963c0"), "SOLFixture"));
-            // Vanilla effect callbacks send packets via player.connection. Supply
-            // a normal listener backed by an unopened connection; no network I/O.
+            if (attachListener)
+                attachListener(server);
+        }
+
+        void attachListener(MinecraftServer server) {
+            // Normal listener with an unopened connection; no remote client.
             new ServerGamePacketListenerImpl(server, new Connection(PacketFlow.SERVERBOUND), this);
+        }
+
+        void tickServerPlayer() {
+            // Dedicated server scheduling separates ServerPlayer.tick from
+            // the player simulation reached via its packet listener.
+            tick();
+            doTick();
         }
 
         void finishUse() {
@@ -122,6 +141,49 @@ final class PlayerConsumptionRegression {
                 honeyConfig.reEatPercentage = previousThreshold;
                 FoodSync.initServer();
             }
+            player.eat(server.overworld(), new ItemStack(Items.APPLE));
+            var appleEntry = stomach.getEatenFood(new ItemStack(Items.APPLE));
+            require(appleEntry != null, "apple recorded before ticking");
+            appleEntry.ticksLeft = 5;
+            stomach.DrinkSlot.ticksLeft = 5;
+
+            // Keep a known valid saved diet even if the default apple mapping
+            // changes. Remove the vanilla active-effect list so the test proves
+            // SOL actually restores transient effects from persisted diet data.
+            var diet = ((DietDataAccessor) (ServerPlayer) player).sol_valheim$getDietData();
+            diet.clear();
+            diet.setPoints(DietCategory.COMBAT, 1);
+            diet.setDecayTicks(DietCategory.COMBAT, 100);
+            var saved = player.saveWithoutId(new CompoundTag());
+            saved.remove("ActiveEffects");
+            var restored = new FixturePlayer(server, false);
+            require(restored.connection == null, "pre-login player has no listener");
+            restored.load(saved);
+            var loadedStomach = ((PlayerEntityMixinDataAccessor) (ServerPlayer) restored).sol_valheim$getFoodData();
+            var loadedDiet = ((DietDataAccessor) (ServerPlayer) restored).sol_valheim$getDietData();
+            require(loadedDiet.getPoints(DietCategory.COMBAT) == 1
+                    && loadedDiet.getDecayTicks(DietCategory.COMBAT) == 100,
+                    "pre-login NBT restores diet points and timer without packet callbacks");
+            var loadedApple = loadedStomach.getEatenFood(new ItemStack(Items.APPLE));
+            require(loadedApple != null && loadedApple.ticksLeft == 5
+                    && loadedStomach.DrinkSlot != null && loadedStomach.DrinkSlot.ticksLeft == 5,
+                    "food and drink timers survive player save/load");
+            require(!restored.hasEffect(DietEffects.primary(DietCategory.COMBAT)),
+                    "diet blessing not restored before network listener");
+            restored.attachListener(server);
+            restored.tickServerPlayer();
+            require(restored.hasEffect(DietEffects.primary(DietCategory.COMBAT)),
+                    "first player simulation restores persisted diet blessing");
+            LOG.info("SOL_PLAYER_CASE_PASS prelogin_diet_restore");
+            require(loadedApple.ticksLeft == 4 && loadedStomach.DrinkSlot.ticksLeft == 4
+                    && loadedDiet.getDecayTicks(DietCategory.COMBAT) == 99,
+                    "one server-player cycle decrements each timer exactly once");
+            for (int i = 0; i < 4; i++)
+                restored.tickServerPlayer();
+            require(!loadedStomach.hasActiveFood()
+                    && loadedDiet.getDecayTicks(DietCategory.COMBAT) == 95,
+                    "food and drink expire together after five cycles; diet decrements once per cycle");
+            LOG.info("SOL_PLAYER_CASE_PASS server_player_tick_ownership");
             LOG.info("SOL_PLAYER_REGRESSION_PASS");
         } finally {
             SOLValheim.Config.common.maxSlots = slots;

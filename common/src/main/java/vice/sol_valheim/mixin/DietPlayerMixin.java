@@ -17,6 +17,9 @@ public class DietPlayerMixin implements DietDataAccessor {
     @Unique
     private DietData sol_valheim$dietData = new DietData();
 
+    @Unique
+    private boolean sol_valheim$pendingDietRestore;
+
     @Override
     @Unique
     public DietData sol_valheim$getDietData() {
@@ -28,6 +31,16 @@ public class DietPlayerMixin implements DietDataAccessor {
         Player player = (Player) (Object) this;
         if (!(player instanceof ServerPlayer serverPlayer))
             return;
+
+        // Player NBT may be loaded before the login packet listener exists.
+        // Restore transient blessings once it is safe to notify the player.
+        if (sol_valheim$pendingDietRestore) {
+            if (serverPlayer.connection == null)
+                return;
+            sol_valheim$pendingDietRestore = false;
+            if (!serverPlayer.isDeadOrDying())
+                DietSystem.onConfigReload(serverPlayer, sol_valheim$dietData);
+        }
 
         if (serverPlayer.isDeadOrDying()) {
             DietSystem.clearOnDeath(serverPlayer, sol_valheim$dietData);
@@ -51,7 +64,10 @@ public class DietPlayerMixin implements DietDataAccessor {
 
         // Diet modifiers are transient by design, so persisted points must
         // explicitly restore their effects/attributes on a new ServerPlayer.
-        if ((Object) this instanceof ServerPlayer serverPlayer)
-            DietSystem.onConfigReload(serverPlayer, sol_valheim$dietData);
+        if ((Object) this instanceof ServerPlayer serverPlayer) {
+            sol_valheim$pendingDietRestore = serverPlayer.connection == null;
+            if (!sol_valheim$pendingDietRestore)
+                DietSystem.onConfigReload(serverPlayer, sol_valheim$dietData);
+        }
     }
 }

@@ -14,6 +14,7 @@ on:
       - 'tools/verify_diet_runtime.py'
       - 'fabric/src/main/java/vice/sol_valheim/fabric/PlayerConsumptionRegression.java'
       - 'common/src/main/java/vice/sol_valheim/ModConfig.java'
+      - 'common/src/main/java/vice/sol_valheim/mixin/DietPlayerMixin.java'
 concurrency:
   group: diet-runtime-${{ github.ref }}
   cancel-in-progress: false
