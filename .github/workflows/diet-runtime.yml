@@ -12,6 +12,7 @@ on:
     paths:
       - '.github/workflows/diet-runtime.yml'
       - 'tools/verify_diet_runtime.py'
+      - 'fabric/src/main/java/vice/sol_valheim/fabric/PlayerConsumptionRegression.java'
       - 'common/src/main/java/vice/sol_valheim/ModConfig.java'
 concurrency:
   group: diet-runtime-${{ github.ref }}

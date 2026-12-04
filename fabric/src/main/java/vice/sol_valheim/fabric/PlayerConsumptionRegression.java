@@ -1,19 +1,22 @@
 package vice.sol_valheim.fabric;
 
 import com.mojang.authlib.GameProfile;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import vice.sol_valheim.ConsumptionSystem;
-import vice.sol_valheim.ModConfig;
 import vice.sol_valheim.SOLValheim;
 import vice.sol_valheim.accessors.PlayerEntityMixinDataAccessor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.util.UUID;
 
-/** Opt-in server-side player entity probe, never registered in the player list. */
+/** Opt-in detached server player probe; packet listener exists but no remote client or player-list registration. */
 final class PlayerConsumptionRegression {
     private static final Logger LOG = LoggerFactory.getLogger("sol_valheim/player_regression");
     private PlayerConsumptionRegression() {}
@@ -21,12 +24,25 @@ final class PlayerConsumptionRegression {
         if (!condition) throw new IllegalStateException(message);
     }
 
+    private static final class FixturePlayer extends ServerPlayer {
+        FixturePlayer(MinecraftServer server) {
+            super(server, server.overworld(),
+                    new GameProfile(UUID.fromString("3cbd836e-1659-4b9c-b4fd-199ac9c963c0"), "SOLFixture"));
+            // Vanilla effect callbacks send packets via player.connection. Supply
+            // a normal listener backed by an unopened connection; no network I/O.
+            new ServerGamePacketListenerImpl(server, new Connection(PacketFlow.SERVERBOUND), this);
+        }
+
+        void finishUse() {
+            super.completeUsingItem();
+        }
+    }
+
     static void run(MinecraftServer server) {
         int slots = SOLValheim.Config.common.maxSlots;
         try {
             SOLValheim.Config.common.maxSlots = 2;
-            var player = new ServerPlayer(server, server.overworld(),
-                    new GameProfile(UUID.fromString("3cbd836e-1659-4b9c-b4fd-199ac9c963c0"), "SOLFixture"));
+            var player = new FixturePlayer(server);
             var accessor = (PlayerEntityMixinDataAccessor) player;
             var stomach = accessor.sol_valheim$getFoodData();
             var apple = new ItemStack(Items.APPLE, 2);
@@ -51,11 +67,23 @@ final class PlayerConsumptionRegression {
             LOG.info("SOL_PLAYER_CASE_PASS untracked_use_gate");
 
             var milk = new ItemStack(Items.MILK_BUCKET);
-            require(ConsumptionSystem.commit(player, milk) && stomach.DrinkSlot != null,
-                    "non-eat drink fallback service records separate slot");
-            require(!ConsumptionSystem.commit(player, milk), "fresh drink rejects repeat");
+            player.setItemInHand(InteractionHand.MAIN_HAND, milk);
+            player.startUsingItem(InteractionHand.MAIN_HAND);
+            require(player.isUsingItem(), "milk use starts");
+            player.stopUsingItem();
+            require(stomach.DrinkSlot == null && player.getMainHandItem().is(Items.MILK_BUCKET),
+                    "interrupted milk use neither commits nor consumes");
+            LOG.info("SOL_PLAYER_CASE_PASS interrupted_drink");
+            long beforeMilk = accessor.sol_valheim$getFoodCompletionSequence();
+            player.startUsingItem(InteractionHand.MAIN_HAND);
+            player.finishUse();
+            require(player.getMainHandItem().is(Items.BUCKET) && stomach.DrinkSlot != null,
+                    "actual non-eat milk completion returns bucket and records separate drink slot");
+            require(accessor.sol_valheim$getFoodCompletionSequence() == beforeMilk,
+                    "non-eat milk must not take nested Player.eat path");
+            require(!ConsumptionSystem.commit(player, new ItemStack(Items.MILK_BUCKET)), "fresh drink rejects repeat");
             require(stomach.ItemEntries.size() == 2, "drink leaves food intact");
-            LOG.info("SOL_PLAYER_CASE_PASS drink_service");
+            LOG.info("SOL_PLAYER_CASE_PASS drink_completion");
             var rotten = new ItemStack(Items.ROTTEN_FLESH, 2);
             player.eat(server.overworld(), rotten);
             require(rotten.getCount() == 1 && !stomach.hasActiveFood(), "actual rotten flesh eat purges stomach");
