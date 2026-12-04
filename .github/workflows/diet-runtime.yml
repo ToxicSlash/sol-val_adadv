@@ -5,7 +5,7 @@ on:
       suite:
         description: Reduced registry providers
         type: choice
-        options: [core, dimensions, farming]
+        options: [core, stomach, dimensions, farming]
         default: core
   push:
     branches: [dev]
