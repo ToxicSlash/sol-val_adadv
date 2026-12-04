@@ -10,6 +10,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import vice.sol_valheim.ConsumptionSystem;
+import vice.sol_valheim.FoodSync;
+import vice.sol_valheim.ModConfig;
 import vice.sol_valheim.SOLValheim;
 import vice.sol_valheim.accessors.PlayerEntityMixinDataAccessor;
 import org.slf4j.Logger;
@@ -43,7 +45,7 @@ final class PlayerConsumptionRegression {
         try {
             SOLValheim.Config.common.maxSlots = 2;
             var player = new FixturePlayer(server);
-            var accessor = (PlayerEntityMixinDataAccessor) player;
+            var accessor = (PlayerEntityMixinDataAccessor) (ServerPlayer) player;
             var stomach = accessor.sol_valheim$getFoodData();
             var apple = new ItemStack(Items.APPLE, 2);
             var bread = new ItemStack(Items.BREAD, 2);
@@ -88,6 +90,38 @@ final class PlayerConsumptionRegression {
             player.eat(server.overworld(), rotten);
             require(rotten.getCount() == 1 && !stomach.hasActiveFood(), "actual rotten flesh eat purges stomach");
             LOG.info("SOL_PLAYER_CASE_PASS purge");
+            // Honey is both edible and DRINK. Under a permissive threshold
+            // a second commit would succeed; count sync requests rather than
+            // relying on diet's same-tick deduplication.
+            var honey = new ItemStack(Items.HONEY_BOTTLE);
+            var honeyConfig = ModConfig.getFoodConfig(honey);
+            require(honeyConfig != null, "honey has a SOL food config");
+            float previousThreshold = honeyConfig.reEatPercentage;
+            int[] syncs = {0};
+            try {
+                honeyConfig.reEatPercentage = 1.0f;
+                SOLValheim.setFoodSyncSender((target, snapshot) -> {
+                    require(target == player, "unexpected sync recipient");
+                    syncs[0]++;
+                });
+                long beforeHoney = accessor.sol_valheim$getFoodCompletionSequence();
+                player.setItemInHand(InteractionHand.OFF_HAND, honey);
+                player.startUsingItem(InteractionHand.OFF_HAND);
+                require(player.isUsingItem(), "offhand honey use starts");
+                player.finishUse();
+                require(player.getOffhandItem().is(Items.GLASS_BOTTLE), "honey returns glass bottle");
+                require(stomach.DrinkSlot != null && stomach.DrinkSlot.item.is(Items.HONEY_BOTTLE),
+                        "honey records drink slot");
+                require(ConsumptionSystem.canConsume(player, new ItemStack(Items.HONEY_BOTTLE)),
+                        "permissive threshold really allows duplicate commit");
+                require(accessor.sol_valheim$getFoodCompletionSequence() == beforeHoney + 1,
+                        "edible drink enters nested food completion exactly once");
+                require(syncs[0] == 1, "edible drink commits and requests sync exactly once");
+                LOG.info("SOL_PLAYER_CASE_PASS nested_edible_drink_once");
+            } finally {
+                honeyConfig.reEatPercentage = previousThreshold;
+                FoodSync.initServer();
+            }
             LOG.info("SOL_PLAYER_REGRESSION_PASS");
         } finally {
             SOLValheim.Config.common.maxSlots = slots;
