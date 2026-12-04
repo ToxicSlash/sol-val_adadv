@@ -5,8 +5,8 @@ on:
       suite:
         description: Reduced registry providers
         type: choice
-        options: [dimensions, farming]
-        default: dimensions
+        options: [core, dimensions, farming]
+        default: core
   push:
     branches: [dev]
     paths:
@@ -78,4 +78,4 @@ jobs:
           java-version: '21'
       - name: Audit selected reduced installed provider closure
         run: |
-          "%PYTHON_EXE%" tools/verify_diet_runtime.py fabric/build/libs --suite "${{ inputs.suite || 'dimensions' }}"
+          "%PYTHON_EXE%" tools/verify_diet_runtime.py fabric/build/libs --suite "${{ inputs.suite || 'core' }}"

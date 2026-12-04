@@ -76,6 +76,8 @@ public final class DietFabricHooks {
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             ConfigValidator.validateStartup();
             DietConfig.validateResolvedItems();
+            if (Boolean.getBoolean("sol_valheim.stomachRegression"))
+                StomachRegression.run();
             if (Boolean.getBoolean("sol_valheim.dietAudit"))
                 DietRegistryAudit.run(server);
         });

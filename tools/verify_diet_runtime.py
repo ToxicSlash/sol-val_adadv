@@ -190,7 +190,7 @@ def run_fixture(distribution, selected, suite):
             raise RuntimeError(f"SOL_FIXTURE_BLOCKED: only {available:.1f} GiB free; need 7 GiB for 3 GiB heap and headroom")
         print("SOL_FIXTURE_START available_GiB=", available, flush=True)
         with log.open("wb") as output:
-            proc = subprocess.Popen(["java", "-Xmx3G", "-jar", "launch.jar", "nogui"], cwd=root,
+            proc = subprocess.Popen(["java", "-Xmx3G", *(["-Dsol_valheim.stomachRegression=true"] if suite == "core" else []), "-jar", "launch.jar", "nogui"], cwd=root,
                                     stdin=subprocess.PIPE, stdout=output, stderr=subprocess.STDOUT)
             offset, ready, sent, summary, errors = 0, False, False, None, []
             rows, missing = {}, set()
@@ -201,6 +201,8 @@ def run_fixture(distribution, selected, suite):
                 while time.monotonic() < deadline:
                     offset, lines = read_rows(log, offset)
                     for line in lines:
+                        if "SOL_STOMACH_CASE_PASS" in line or "SOL_STOMACH_REGRESSION_PASS" in line:
+                            print(line, flush=True)
                         if re.search(r"Done \([0-9.]+s\)! For help", line):
                             ready = True
                         for marker in ("SOL_DIET_RUNTIME_ITEM ", "SOL_DIET_RUNTIME_MISSING ", "SOL_DIET_RUNTIME_ERROR ", "SOL_DIET_RUNTIME_SUMMARY "):
@@ -233,11 +235,20 @@ def run_fixture(distribution, selected, suite):
                     time.sleep(.5)
                 if not ready or summary is None or errors:
                     raise RuntimeError("Incomplete runtime report or item inspection errors: " + str(errors))
-                expected = set(TARGETS) if suite == "farming" else DIMENSION_FOOD_PROVIDERS
+                if suite == "core":
+                    content = log.read_text(encoding="utf-8", errors="replace")
+                    for marker in ("capacity_and_drink", "snapshot_copy_and_tick", "expiry_and_elapsed", "legacy_and_clear"):
+                        if "SOL_STOMACH_CASE_PASS " + marker not in content:
+                            raise RuntimeError("Missing core regression witness: " + marker)
+                    if "SOL_STOMACH_REGRESSION_PASS" not in content:
+                        raise RuntimeError("Core regression did not complete")
+                expected = set(TARGETS) if suite == "farming" else DIMENSION_FOOD_PROVIDERS if suite == "dimensions" else set()
                 found = {key.split(":")[0] for key, row in rows.items() if row["kind"] in {"edible", "drink", "custom_eat", "vanilla_cake"}}
                 if expected - found:
                     raise RuntimeError("No registered food/drink rows in expected providers: " + str(expected-found))
                 witnesses = ("minecraft:apple", "farmersdelight:stuffed_potato", "mynethersdelight:cooked_loin") if suite == "farming" else ("minecraft:apple", "aether:blue_berry", "deep_aether:cooked_quail", "phantasm:behemoth_steak", "netherexp:cooked_hogham", "galosphere:salted_jerky")
+                if suite == "core":
+                    witnesses = ("minecraft:apple",)
                 for id in witnesses:
                     row = rows.get(id)
                     if not row or row["state"] != "mapped" or not row["item_edible"] or not row.get("feature_enabled"):
@@ -267,14 +278,14 @@ def run_fixture(distribution, selected, suite):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("distribution", type=Path)
-    parser.add_argument("--suite", choices=("farming", "dimensions"), default="farming")
+    parser.add_argument("--suite", choices=("farming", "dimensions", "core"), default="farming")
     args = parser.parse_args()
     instance = next((path for path in instance_paths() if (path / "mods").is_dir()), None)
     if instance is None:
         raise RuntimeError("Installed pack unavailable; set ADADV_INSTANCE_PATH on visual runner")
     distribution = find_distribution(args.distribution)
     providers = inventory(instance)
-    targets = TARGETS if args.suite == "farming" else DIMENSIONS
+    targets = TARGETS if args.suite == "farming" else DIMENSIONS if args.suite == "dimensions" else ()
     # The installed custom Aether build may incorporate Deep Aether resources
     # without exposing a separate Fabric mod ID. Do not fabricate a dependency
     # alias: stage real metadata providers and verify the merged namespace.
