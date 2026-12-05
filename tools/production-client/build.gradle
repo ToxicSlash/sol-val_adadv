@@ -1,0 +1,19 @@
+import net.fabricmc.loom.task.prod.ClientProductionRunTask
+
+plugins {
+    id 'fabric-loom' version '1.10.5'
+}
+repositories { mavenCentral() }
+dependencies {
+    minecraft 'com.mojang:minecraft:1.20.1'
+    mappings 'net.fabricmc:yarn:1.20.1+build.10:v2'
+    modImplementation 'net.fabricmc:fabric-loader:0.19.3'
+}
+tasks.register('runSolClient', ClientProductionRunTask) {
+    outputs.upToDateWhen { false }
+    mods.setFrom(fileTree(providers.gradleProperty('solFixtureMods').get()) { include '*.jar' })
+    runDir.set(file(providers.gradleProperty('solClientDir').get()))
+    programArgs.addAll(['--username', 'SOLVisual', '--quickPlayMultiplayer',
+                        providers.gradleProperty('solServer').get()])
+    useXVFB = false
+}

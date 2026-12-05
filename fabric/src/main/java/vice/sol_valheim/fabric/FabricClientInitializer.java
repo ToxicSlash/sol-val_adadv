@@ -19,5 +19,6 @@ public class FabricClientInitializer implements ClientModInitializer
         SOLValheimClient.init();
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> DietSync.clearClientSession());
         ItemTooltipCallback.EVENT.register(SOLValheim::addTooltip);
+        ConnectedClientRegression.register();
     }
 }

@@ -5,13 +5,16 @@ on:
       suite:
         description: Reduced registry providers
         type: choice
-        options: [core, stomach, dimensions, farming]
+        options: [core, stomach, dimensions, farming, connected]
         default: core
   push:
     branches: [dev]
     paths:
       - '.github/workflows/diet-runtime.yml'
       - 'tools/verify_diet_runtime.py'
+      - 'tools/verify_connected_runtime.py'
+      - 'tools/production-client/**'
+      - 'fabric/src/main/java/vice/sol_valheim/fabric/Connected*Regression.java'
       - 'fabric/src/main/java/vice/sol_valheim/fabric/PlayerConsumptionRegression.java'
       - 'common/src/main/java/vice/sol_valheim/ModConfig.java'
       - 'common/src/main/java/vice/sol_valheim/mixin/DietPlayerMixin.java'
@@ -27,6 +30,7 @@ jobs:
         shell: cmd
     env:
       ADADV_INSTANCE_PATH: ${{ vars.ADADV_INSTANCE_PATH }}
+      SOL_SUITE: ${{ inputs.suite || (contains(github.event.head_commit.message, '[connected]') && 'connected') || 'core' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -79,5 +83,14 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Audit selected reduced installed provider closure
+        if: env.SOL_SUITE != 'connected'
         run: |
-          "%PYTHON_EXE%" tools/verify_diet_runtime.py fabric/build/libs --suite "${{ inputs.suite || 'core' }}"
+          "%PYTHON_EXE%" tools/verify_diet_runtime.py fabric/build/libs --suite "%SOL_SUITE%"
+      - name: Provision isolated production client launcher
+        if: env.SOL_SUITE == 'connected'
+        run: |
+          "%PYTHON_EXE%" tools/production-client/prepare_gradle.py
+      - name: Verify connected reduced SOL gameplay
+        if: env.SOL_SUITE == 'connected'
+        run: |
+          "%PYTHON_EXE%" tools/verify_connected_runtime.py fabric/build/libs

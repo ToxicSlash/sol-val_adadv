@@ -30,6 +30,7 @@ public final class DietFabricHooks {
         if (initialized)
             return;
         initialized = true;
+        ConnectedServerRegression.register();
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             dispatcher.register(Commands.literal("diet").executes(context -> {

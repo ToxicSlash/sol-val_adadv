@@ -1,0 +1,142 @@
+"""Run a packaged, connected SOL client/server against the minimal installed provider closure."""
+import os
+from pathlib import Path
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from verify_diet_runtime import (instance_paths, inventory, dependency_closure,
+                                 find_distribution, fingerprint, free_memory_gib, get_launcher, read_rows)
+
+ROOT = Path(__file__).resolve().parents[1]
+SERVER_CASES = ("joined", "apple", "timer", "interrupted", "honey")
+CLIENT_CASES = ("initial_sync", "apple_sync", "interrupted", "honey_sync", "disconnect")
+
+def terminate(proc):
+    if proc is not None and proc.poll() is None:
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], check=False, timeout=20)
+        else:
+            proc.kill()
+        proc.wait(timeout=30)
+
+def require_headroom():
+    available = free_memory_gib()
+    if available is not None and available < 10:
+        raise RuntimeError(f"SOL_CONNECTED_BLOCKED: only {available:.1f} GiB available; need 10 GiB for paired fixture")
+    print("SOL_CONNECTED_HEADROOM", available, flush=True)
+
+def main():
+    instance = next((p for p in instance_paths() if (p / "mods").is_dir()), None)
+    if instance is None:
+        raise RuntimeError("Installed pack unavailable on visual runner")
+    distribution = find_distribution(Path(sys.argv[1]))
+    selected = dependency_closure(inventory(instance), ())
+    require_headroom()
+    with tempfile.TemporaryDirectory(prefix="sol-connected-", dir=os.environ.get("RUNNER_TEMP")) as directory:
+        root = Path(directory)
+        server_dir, client_dir = root / "server", root / "client"
+        mods = server_dir / "mods"
+        mods.mkdir(parents=True)
+        client_dir.mkdir()
+        for i, path in enumerate([distribution, *selected]):
+            dest = mods / f"mod-{i}.jar"
+            shutil.copy2(path, dest)
+            digest = fingerprint(path)
+            if digest != fingerprint(dest):
+                raise RuntimeError("Staged provider hash mismatch")
+            print("SOL_CONNECTED_JAR", path.name, digest.hex(), flush=True)
+        (server_dir / "launch.jar").write_bytes(get_launcher())
+        (server_dir / "eula.txt").write_text("eula=true\n", encoding="utf-8")
+        config = server_dir / "config" / "sol_valheim"
+        config.mkdir(parents=True)
+        (config / "diets.json").write_text('{"foods":[{"id":"minecraft:apple","diet":"combat","points":7}]}', encoding="utf-8")
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        (server_dir / "server.properties").write_text(
+            f"server-ip=127.0.0.1\nserver-port={port}\nonline-mode=false\nview-distance=3\n"
+            "simulation-distance=3\nlevel-type=minecraft:flat\nlevel-seed=873541\n", encoding="utf-8")
+        server_log, client_log = root / "server.log", root / "client.log"
+        server, client = None, None
+        try:
+            with server_log.open("wb") as out:
+                server = subprocess.Popen(["java", "-Xmx3G", "-jar", "launch.jar", "nogui"],
+                    cwd=server_dir, env=dict(os.environ, SOL_CONNECTED_SERVER="true"),
+                    stdin=subprocess.PIPE, stdout=out, stderr=subprocess.STDOUT)
+                deadline = time.monotonic() + 180
+                heartbeat = time.monotonic()
+                offset = 0
+                while time.monotonic() < deadline:
+                    offset, lines = read_rows(server_log, offset)
+                    if any("Done (" in line and "For help" in line for line in lines):
+                        break
+                    if server.poll() is not None:
+                        raise RuntimeError("server exited before Ready")
+                    if time.monotonic() - heartbeat >= 15:
+                        print("SOL_CONNECTED_HEARTBEAT server startup", flush=True)
+                        heartbeat = time.monotonic()
+                    time.sleep(.5)
+                else:
+                    raise RuntimeError("server Ready timeout")
+                args = [os.environ["SOL_PROD_GRADLE"], "-p", str(ROOT / "tools/production-client"),
+                        f"-PsolFixtureMods={mods}", f"-PsolClientDir={client_dir}",
+                        f"-PsolServer=127.0.0.1:{port}", "runSolClient", "--no-daemon", "--max-workers=2",
+                        "-Dorg.gradle.jvmargs=-Xmx2G"]
+                with client_log.open("wb") as client_out:
+                    client = subprocess.Popen(args, cwd=ROOT, env=dict(os.environ, SOL_CONNECTED_CLIENT="true"),
+                        stdout=client_out, stderr=subprocess.STDOUT)
+                    deadline = time.monotonic() + 600
+                    heartbeat = time.monotonic()
+                    offsets = [0, 0]
+                    while time.monotonic() < deadline:
+                        for i, log in enumerate((server_log, client_log)):
+                            offsets[i], lines = read_rows(log, offsets[i])
+                            for line in lines:
+                                if "SOL_CONNECTED_" in line:
+                                    print(line, flush=True)
+                        if server.poll() is not None:
+                            raise RuntimeError("server exited during connected gameplay")
+                        if client.poll() is not None:
+                            break
+                        if time.monotonic() - heartbeat >= 15:
+                            print("SOL_CONNECTED_HEARTBEAT client gameplay", flush=True)
+                            heartbeat = time.monotonic()
+                        time.sleep(.5)
+                    else:
+                        raise RuntimeError("client gameplay timeout")
+                    if client.returncode != 0:
+                        raise RuntimeError("production client failed")
+                # Allow the server to process the client's real disconnect.
+                deadline = time.monotonic() + 15
+                while time.monotonic() < deadline:
+                    if "SOL_CONNECTED_SERVER_PASS" in server_log.read_text(encoding="utf-8", errors="replace"):
+                        break
+                    time.sleep(.25)
+                for log, side, cases in ((server_log, "SERVER", SERVER_CASES), (client_log, "CLIENT", CLIENT_CASES)):
+                    content = log.read_text(encoding="utf-8", errors="replace")
+                    for case in cases:
+                        if f"SOL_CONNECTED_{side}_CASE {case}" not in content:
+                            raise RuntimeError(f"Missing {side} witness {case}")
+                    if f"SOL_CONNECTED_{side}_PASS" not in content:
+                        raise RuntimeError(f"Missing {side} completion")
+                server.stdin.write(b"stop\n")
+                server.stdin.flush()
+                if server.wait(timeout=40) != 0:
+                    raise RuntimeError("server shutdown failed")
+                print("SOL_CONNECTED_FIXTURE_PASS", flush=True)
+        except BaseException:
+            for log in (server_log, client_log):
+                if log.exists():
+                    print(log.name, "\n".join(log.read_text(encoding="utf-8", errors="replace").splitlines()[-100:]), flush=True)
+            raise
+        finally:
+            terminate(client)
+            terminate(server)
+
+if __name__ == "__main__":
+    main()
