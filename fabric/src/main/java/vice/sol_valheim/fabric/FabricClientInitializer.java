@@ -2,6 +2,8 @@ package vice.sol_valheim.fabric;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import vice.sol_valheim.DietSync;
 import net.fabricmc.fabric.api.client.rendering.v1.TooltipComponentCallback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -15,6 +17,7 @@ public class FabricClientInitializer implements ClientModInitializer
     {
         MultiplayerCompatGuard.initClient();
         SOLValheimClient.init();
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> DietSync.clearClientSession());
         ItemTooltipCallback.EVENT.register(SOLValheim::addTooltip);
     }
 }

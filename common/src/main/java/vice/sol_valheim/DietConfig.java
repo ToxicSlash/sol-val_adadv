@@ -29,8 +29,11 @@ public final class DietConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Path CONFIG_PATH = Platform.getConfigFolder().resolve(SOLValheim.MOD_ID).resolve("diets.json");
 
-    private static volatile Data data = new Data();
-    private static volatile Map<String, FoodEntry> foods = Collections.emptyMap();
+    // Authoritative local/server mappings and a remote tooltip-only overlay
+    // must not share mutable state (especially in an integrated server).
+    private record Snapshot(Data data, Map<String, FoodEntry> foods) {}
+    private static volatile Snapshot local = new Snapshot(new Data(), Collections.emptyMap());
+    private static volatile Map<String, FoodEntry> remoteTooltipFoods;
 
     private DietConfig() {
     }
@@ -39,8 +42,8 @@ public final class DietConfig {
         try {
             ensureConfigExists();
             String json = Files.readString(CONFIG_PATH, StandardCharsets.UTF_8);
-            install(GSON.fromJson(json, Data.class), true);
-            LOGGER.info("Loaded {} diet food entries from {}", foods.size(), CONFIG_PATH);
+            local = parse(GSON.fromJson(json, Data.class), true);
+            LOGGER.info("Loaded {} diet food entries from {}", local.foods().size(), CONFIG_PATH);
             return true;
         } catch (Exception ex) {
             LOGGER.error("Failed to reload diet config from {}. Keeping the previous diet config.", CONFIG_PATH, ex);
@@ -52,7 +55,7 @@ public final class DietConfig {
         try {
             // The server has already validated/clamped these point values. Do
             // not re-clamp them using a potentially stale client startup config.
-            install(GSON.fromJson(json, Data.class), false);
+            remoteTooltipFoods = parse(GSON.fromJson(json, Data.class), false).foods();
             return true;
         } catch (Exception ex) {
             LOGGER.error("Failed to apply synchronized diet config", ex);
@@ -61,11 +64,20 @@ public final class DietConfig {
     }
 
     public static String toJson() {
-        return GSON.toJson(data);
+        return GSON.toJson(local.data());
     }
 
     public static FoodEntry get(String itemId) {
-        return itemId == null ? null : foods.get(itemId);
+        return itemId == null ? null : local.foods().get(itemId);
+    }
+
+    public static FoodEntry getTooltip(String itemId) {
+        var remote = remoteTooltipFoods;
+        return itemId == null ? null : (remote == null ? local.foods() : remote).get(itemId);
+    }
+
+    public static void clearSynced() {
+        remoteTooltipFoods = null;
     }
 
     public static int maxPoints() {
@@ -98,7 +110,7 @@ public final class DietConfig {
     }
 
     public static void validateResolvedItems() {
-        for (String itemId : foods.keySet()) {
+        for (String itemId : local.foods().keySet()) {
             ResourceLocation id = ResourceLocation.tryParse(itemId);
             if (id != null && !itemExists(id))
                 LOGGER.warn("Diet mapping references missing item '{}'", id);
@@ -122,7 +134,7 @@ public final class DietConfig {
         }
     }
 
-    private static void install(Data parsed, boolean clampPoints) {
+    private static Snapshot parse(Data parsed, boolean clampPoints) {
         if (parsed == null)
             throw new IllegalArgumentException("Diet config root cannot be null");
         if (parsed.foods == null)
@@ -157,8 +169,7 @@ public final class DietConfig {
                 LOGGER.warn("Duplicate diet food entry for {}; the last entry wins", entry.id);
         }
 
-        data = parsed;
-        foods = Collections.unmodifiableMap(next);
+        return new Snapshot(parsed, Collections.unmodifiableMap(next));
     }
 
     private static boolean itemExists(ResourceLocation id) {

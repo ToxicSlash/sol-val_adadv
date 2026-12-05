@@ -80,7 +80,7 @@ public class SOLValheim
         }
 
         var registryName = food.arch$registryName();
-        var dietEntry = registryName == null ? null : DietConfig.get(registryName.toString());
+        var dietEntry = registryName == null ? null : DietConfig.getTooltip(registryName.toString());
         var config = ModConfig.getFoodConfig(item);
         if (config == null) {
             addDietTooltip(dietEntry, list);

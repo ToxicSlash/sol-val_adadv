@@ -2,6 +2,10 @@ package vice.sol_valheim.fabric;
 
 import com.mojang.authlib.GameProfile;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
+import io.netty.buffer.Unpooled;
+import vice.sol_valheim.DietConfig;
+import vice.sol_valheim.DietSync;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.MinecraftServer;
@@ -184,6 +188,51 @@ final class PlayerConsumptionRegression {
                     && loadedDiet.getDecayTicks(DietCategory.COMBAT) == 95,
                     "food and drink expire together after five cycles; diet decrements once per cycle");
             LOG.info("SOL_PLAYER_CASE_PASS server_player_tick_ownership");
+            var localApple = DietConfig.get("minecraft:apple");
+            require(localApple != null, "local apple mapping present");
+            String originalJson = DietConfig.toJson();
+            String remoteJson = "{\"foods\":[{\"id\":\"minecraft:apple\",\"diet\":\"combat\",\"points\":77}]}";
+            try {
+                require(DietConfig.applySynced(remoteJson), "remote mapping accepted");
+                require(DietConfig.getTooltip("minecraft:apple").points == 77,
+                        "tooltip uses remote points without local clamp");
+                require(DietConfig.get("minecraft:apple") == localApple
+                        && DietConfig.toJson().equals(originalJson),
+                        "remote mappings cannot mutate authoritative local mappings");
+                require(DietConfig.getTooltip("minecraft:bread") == null,
+                        "remote omission does not leak local mapping");
+                require(!DietConfig.applySynced("null")
+                        && DietConfig.getTooltip("minecraft:apple").points == 77,
+                        "invalid overlay leaves last valid overlay intact");
+            } finally {
+                DietSync.clearClientSession();
+            }
+            require(DietConfig.getTooltip("minecraft:apple") == localApple,
+                    "session clear restores local tooltip mapping");
+            LOG.info("SOL_PLAYER_CASE_PASS diet_overlay_isolation");
+
+            var packet = new FriendlyByteBuf(Unpooled.buffer());
+            try {
+                packet.writeUtf(remoteJson, DietSync.MAX_CONFIG_BYTES);
+                require(DietSync.readConfig(packet).equals(remoteJson), "diet config wire roundtrip");
+                packet.clear();
+                packet.writeUtf(remoteJson, DietSync.MAX_CONFIG_BYTES);
+                packet.writeByte(0);
+                boolean rejected = false;
+                try {
+                    DietSync.readConfig(packet);
+                } catch (RuntimeException expected) {
+                    rejected = true;
+                }
+                require(rejected, "trailing bytes rejected");
+                require(DietSync.isWithinPayloadLimit("a".repeat(DietSync.MAX_CONFIG_BYTES)),
+                        "ASCII boundary accepted");
+                require(!DietSync.isWithinPayloadLimit("é".repeat(DietSync.MAX_CONFIG_BYTES / 2 + 1)),
+                        "multibyte UTF-8 overflow rejected despite short character count");
+            } finally {
+                packet.release();
+            }
+            LOG.info("SOL_PLAYER_CASE_PASS diet_payload_bounds");
             LOG.info("SOL_PLAYER_REGRESSION_PASS");
         } finally {
             SOLValheim.Config.common.maxSlots = slots;
