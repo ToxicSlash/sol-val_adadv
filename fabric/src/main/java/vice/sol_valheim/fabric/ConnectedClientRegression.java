@@ -21,7 +21,7 @@ import vice.sol_valheim.accessors.PlayerEntityMixinDataAccessor;
 final class ConnectedClientRegression {
     private static final Logger LOG = LoggerFactory.getLogger("sol_valheim/connected_client");
     private static final boolean RESTART = "true".equals(System.getenv("SOL_CONNECTED_RESTART"));
-    private int phase, ticks;
+    private int phase, ticks, transitionTicks;
 
     private static void require(boolean condition, String message) {
         if (!condition) throw new IllegalStateException("SOL_CONNECTED_CLIENT: " + message);
@@ -51,6 +51,17 @@ final class ConnectedClientRegression {
 
     private void tick(Minecraft client) {
         var player = client.player;
+        if (phase == 11 && ++transitionTicks % 40 == 0) {
+            var data = player == null ? null : ((PlayerEntityMixinDataAccessor) player).sol_valheim$getFoodData();
+            LOG.info("SOL_CONNECTED_TRANSITION ticks={} world={} screen={} overlay={} slots={} foods={} drink={}",
+                    transitionTicks, client.level == null ? "none" : client.level.dimension().location(),
+                    client.screen == null ? "none" : client.screen.getClass().getSimpleName(),
+                    client.getOverlay() == null ? "none" : client.getOverlay().getClass().getSimpleName(),
+                    data == null ? -1 : data.MaxItemSlots, data == null ? -1 : data.ItemEntries.size(),
+                    data != null && data.DrinkSlot != null);
+        }
+        if (phase == 11 && transitionTicks > 1200)
+            throw new IllegalStateException("SOL_CONNECTED_CLIENT: dimension snapshot/loading did not complete in 1200 client ticks");
         if (player == null || client.gameMode == null || client.level == null
                 || client.getOverlay() != null || client.screen != null || phase == 6) return;
         var stomach = ((PlayerEntityMixinDataAccessor) player).sol_valheim$getFoodData();

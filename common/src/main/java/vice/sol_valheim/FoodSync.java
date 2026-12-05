@@ -6,6 +6,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import vice.sol_valheim.accessors.PlayerEntityMixinDataAccessor;
 
 public final class FoodSync {
@@ -18,29 +19,17 @@ public final class FoodSync {
         SOLValheim.setFoodSyncSender(FoodSync::sendToPlayer);
     }
 
-    public static void initClient() {
-        NetworkManager.registerReceiver(NetworkManager.s2c(), CHANNEL, (buf, context) -> {
-            CompoundTag tag = buf.readNbt();
-            if (tag == null) {
-                return;
-            }
+    /** Called only for the current client player on the owning game thread. */
+    public static void applyClientSnapshot(Player player, CompoundTag tag) {
+        if (player == null || tag == null || !player.level().isClientSide)
+            return;
 
-            context.queue(() -> {
-                var player = context.getPlayer();
-                if (player == null) {
-                    return;
-                }
+        ValheimFoodData data = ValheimFoodData.readServerSnapshot(tag);
+        ((PlayerEntityMixinDataAccessor) player).sol_valheim$setFoodDataFromServer(data);
 
-                ValheimFoodData data = ValheimFoodData.readServerSnapshot(tag);
-                ((PlayerEntityMixinDataAccessor) player).sol_valheim$setFoodDataFromServer(data);
-
-                // A use may already have started from client prediction. Stop
-                // its animation as soon as authoritative stomach data rejects it.
-                if (player.isUsingItem() && !ConsumptionSystem.canConsume(player, player.getUseItem())) {
-                    player.stopUsingItem();
-                }
-            });
-        });
+        // Stop only a use rejected by authoritative stomach data.
+        if (player.isUsingItem() && !ConsumptionSystem.canConsume(player, player.getUseItem()))
+            player.stopUsingItem();
     }
 
     private static void sendToPlayer(ServerPlayer player, ValheimFoodData foodData) {

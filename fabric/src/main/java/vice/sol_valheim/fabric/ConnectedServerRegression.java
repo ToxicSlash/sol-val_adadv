@@ -9,6 +9,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
 import vice.sol_valheim.DietCategory;
 import vice.sol_valheim.DietEffects;
 import vice.sol_valheim.accessors.DietDataAccessor;
@@ -150,12 +152,15 @@ final class ConnectedServerRegression {
                         && player.hasEffect(DietEffects.primary(DietCategory.COMBAT)),
                         "saved diet blessing restored during actual login");
                 LOG.info("SOL_CONNECTED_SERVER_CASE restart_blessing");
-                // Spectator transfer isolates the world-change contract from
-                // incidental portal generation, fall or suffocation damage.
+                // Provide a safe, loaded landing platform above the Nether
+                // ceiling. Keep real survival world replacement, without
+                // relying on spectator chunk/render behaviour.
                 var target = player.getServer().getLevel(Level.NETHER);
                 require(target != null, "Nether available");
-                player.setGameMode(GameType.SPECTATOR);
-                player.teleportTo(target, 0.5, 100, 0.5, 0f, 0f);
+                for (int x = -1; x <= 1; x++)
+                    for (int z = -1; z <= 1; z++)
+                        target.setBlockAndUpdate(new BlockPos(x, 140, z), Blocks.OBSIDIAN.defaultBlockState());
+                player.teleportTo(target, 0.5, 141, 0.5, 0f, 0f);
                 phase = 11;
             }
             case 11 -> {

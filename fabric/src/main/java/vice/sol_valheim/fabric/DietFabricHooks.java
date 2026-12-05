@@ -2,6 +2,8 @@ package vice.sol_valheim.fabric;
 
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import java.util.HashSet;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.minecraft.ChatFormatting;
@@ -103,12 +105,25 @@ public final class DietFabricHooks {
             }
         });
 
-        // A dimension change or respawn can replace the client's player
-        // instance; send the authoritative stomach after vanilla's transition.
+        // Coalesce transition snapshots at the end of the server tick, after
+        // vanilla has sent its world/player replacement packets. No player-list
+        // scan or extra packet per ordinary tick.
+        var pendingTransitionSync = new HashSet<ServerPlayer>();
         ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) ->
-                SOLValheim.syncFoodData(player, ((PlayerEntityMixinDataAccessor) player).sol_valheim$getFoodData()));
-        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) ->
-                SOLValheim.syncFoodData(newPlayer, ((PlayerEntityMixinDataAccessor) newPlayer).sol_valheim$getFoodData()));
+                pendingTransitionSync.add(player));
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
+            pendingTransitionSync.remove(oldPlayer);
+            pendingTransitionSync.add(newPlayer);
+        });
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (pendingTransitionSync.isEmpty()) return;
+            for (var player : pendingTransitionSync) {
+                if (server.getPlayerList().getPlayer(player.getUUID()) == player)
+                    SOLValheim.syncFoodData(player, ((PlayerEntityMixinDataAccessor) player).sol_valheim$getFoodData());
+            }
+            pendingTransitionSync.clear();
+        });
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> pendingTransitionSync.clear());
 
         ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.register((player, joined) -> {
             if (!joined)

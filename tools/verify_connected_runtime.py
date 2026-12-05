@@ -110,12 +110,19 @@ def run_phase(root, server_dir, client_dir, mods, port, name, server_cases, clie
                 deadline = time.monotonic() + 600
                 heartbeat = time.monotonic()
                 offsets = [0, 0]
+                transition_deadline = None
                 while time.monotonic() < deadline:
                     for i, log in enumerate((server_log, client_log)):
                         offsets[i], lines = read_rows(log, offsets[i])
                         for line in lines:
                             if "SOL_CONNECTED_" in line:
                                 print(line, flush=True)
+                            if "SOL_CONNECTED_CLIENT_CASE restart_sync" in line:
+                                transition_deadline = time.monotonic() + 90
+                            if "SOL_CONNECTED_CLIENT_CASE dimension_sync" in line:
+                                transition_deadline = None;
+                    if transition_deadline is not None and time.monotonic() >= transition_deadline:
+                        raise RuntimeError("dimension transition timed out after restart sync; inspect SOL_CONNECTED_TRANSITION")
                     if server.poll() is not None:
                         raise RuntimeError("server exited during connected gameplay")
                     if client.poll() is not None:
