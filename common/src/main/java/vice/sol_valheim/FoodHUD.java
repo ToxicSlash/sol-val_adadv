@@ -71,7 +71,7 @@ public class FoodHUD implements ClientGuiEvent.RenderHud
             int localHeight = useLargeIcons ? -6 : 0;
 
             for (var food : foodData.ItemEntries) {
-                if (ModConfig.getFoodConfig(food.item) == null)
+                if (ModConfig.getClientFoodConfig(food.item) == null)
                     continue;
 
                 renderFoodSlot(graphics, food, size, offset, localHeight, useLargeIcons,
@@ -96,9 +96,9 @@ public class FoodHUD implements ClientGuiEvent.RenderHud
             return null;
 
         ItemStack held = client.player.getMainHandItem();
-        if (ModConfig.getFoodConfig(held) == null)
+        if (ModConfig.getClientFoodConfig(held) == null)
             held = client.player.getOffhandItem();
-        if (held.isEmpty() || held.is(Items.ROTTEN_FLESH) || ModConfig.getFoodConfig(held) == null)
+        if (held.isEmpty() || held.is(Items.ROTTEN_FLESH) || ModConfig.getClientFoodConfig(held) == null)
             return null;
 
         if (held.getUseAnimation() == UseAnim.DRINK) {
@@ -125,7 +125,7 @@ public class FoodHUD implements ClientGuiEvent.RenderHud
                                        boolean readyToRefresh,
                                        boolean replacementTarget)
     {
-        var foodConfig = ModConfig.getFoodConfig(food.item);
+        var foodConfig = ModConfig.getClientFoodConfig(food.item);
         if (foodConfig == null)
             return;
 

@@ -9,7 +9,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import vice.sol_valheim.ConsumptionSystem;
-import vice.sol_valheim.ModConfig;
 
 @Mixin(LivingEntity.class)
 public class LivingEntityUseMixin
@@ -21,7 +20,7 @@ public class LivingEntityUseMixin
             return;
 
         ItemStack stack = player.getItemInHand(hand);
-        if (stack.isEmpty() || ModConfig.getFoodConfig(stack) == null)
+        if (stack.isEmpty())
             return;
 
         // Final animation gate for ordinary foods and modded drink items.

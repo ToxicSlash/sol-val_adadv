@@ -11,6 +11,7 @@ import net.minecraft.world.level.GameType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import vice.sol_valheim.DietConfig;
+import vice.sol_valheim.ModConfig;
 import vice.sol_valheim.SOLValheim;
 import vice.sol_valheim.ValheimFoodData;
 import vice.sol_valheim.accessors.PlayerEntityMixinDataAccessor;
@@ -32,6 +33,14 @@ final class ConnectedServerRegression {
         var probe = new ConnectedServerRegression();
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             SOLValheim.Config.common.maxSlots = 2;
+            SOLValheim.Config.common.foodDurationMultiplier = 1.5f;
+            SOLValheim.Config.common.eatAgainPercentage = 0.05f;
+            SOLValheim.Config.common.reEatMinimumSeconds = 0;
+            var rule = new ModConfig.Common.FoodOverride();
+            rule.id = "minecraft:apple";
+            rule.nutrition = 6;
+            SOLValheim.Config.common.foodOverrides.add(rule);
+            ModConfig.clearRuntimeCaches();
             require(DietConfig.get("minecraft:apple").points == 7, "fixture mapping not loaded");
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
@@ -73,10 +82,11 @@ final class ConnectedServerRegression {
             case 1 -> {
                 ticks++;
                 require(apple != null && apple.ticksLeft == initialTimer - ticks, "one food tick per actual server tick");
-                if (ticks < 5) return;
+                if (ticks < 25) return;
                 require(accessor.sol_valheim$getFoodCompletionSequence() == initialSequence + 1
                         && player.getMainHandItem().getCount() == 1, "no duplicate food consume");
                 LOG.info("SOL_CONNECTED_SERVER_CASE timer");
+                LOG.info("SOL_CONNECTED_SERVER_CASE rules_reject_repeat");
                 player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
                 player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.HONEY_BOTTLE));
                 phase = 2;

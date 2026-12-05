@@ -95,7 +95,8 @@ public final class DietFabricHooks {
             for (var player : server.getPlayerList().getPlayers()) {
                 var data = ((DietDataAccessor) player).sol_valheim$getDietData();
                 DietSystem.onConfigReload(player, data);
-                DietSync.sendToPlayer(player);
+                FoodRulesNetworking.send(player);
+            DietSync.sendToPlayer(player);
                 SOLValheim.syncFoodData(player, ((PlayerEntityMixinDataAccessor) player).sol_valheim$getFoodData());
             }
         });
@@ -104,6 +105,7 @@ public final class DietFabricHooks {
             if (!joined)
                 return;
 
+            FoodRulesNetworking.send(player);
             DietSync.sendToPlayer(player);
             SOLValheim.syncFoodData(player, ((PlayerEntityMixinDataAccessor) player).sol_valheim$getFoodData());
         });
@@ -202,6 +204,7 @@ public final class DietFabricHooks {
         var server = sender.getServer();
         for (var player : server.getPlayerList().getPlayers()) {
             DietSystem.onConfigReload(player, ((DietDataAccessor) player).sol_valheim$getDietData());
+            FoodRulesNetworking.send(player);
             DietSync.sendToPlayer(player);
             SOLValheim.syncFoodData(player, ((PlayerEntityMixinDataAccessor) player).sol_valheim$getFoodData());
         }

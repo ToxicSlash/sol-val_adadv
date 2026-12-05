@@ -40,7 +40,19 @@ public class ModConfig extends PartitioningSerializer.GlobalData {
     }
 
     public static Common.FoodConfig getFoodConfig(ItemStack stack) {
-        if (stack == null || stack.isEmpty() || SOLValheim.Config == null)
+        return resolveFoodConfig(stack, SOLValheim.Config == null ? null : SOLValheim.Config.common,
+                RuntimeFoodCache.ENTRIES, false);
+    }
+
+    public static Common.FoodConfig getClientFoodConfig(ItemStack stack) {
+        var remote = ClientFoodRules.current();
+        return remote == null ? getFoodConfig(stack)
+                : resolveFoodConfig(stack, remote.rules(), remote.cache(), true);
+    }
+
+    private static Common.FoodConfig resolveFoodConfig(ItemStack stack, Common common,
+                                                       Map<String, Common.FoodConfig> cache, boolean remote) {
+        if (stack == null || stack.isEmpty() || common == null)
             return null;
 
         var item = stack.getItem();
@@ -53,18 +65,20 @@ public class ModConfig extends PartitioningSerializer.GlobalData {
             return null;
 
         String registry = registryName.toString();
-        var cached = RuntimeFoodCache.ENTRIES.get(registry);
+        var cached = cache.get(registry);
         if (cached != null)
             return cached;
 
-        Common.FoodConfig existing = SOLValheim.Config.common.foodConfigs.get(registry);
+        Common.FoodConfig existing = common.foodConfigs.get(registry);
         Common.FoodConfig result = existing != null ? new Common.FoodConfig(existing) : generateFoodConfig(stack, registry, isDrink);
         if (result == null)
             return null;
 
-        FoodBalanceRules.applyNamespaceRules(registry, result);
-        applyFoodOverride(registry, result);
-        RuntimeFoodCache.ENTRIES.put(registry, result);
+        FoodBalanceRules.applyNamespaceRules(registry, result, common);
+        applyFoodOverride(registry, result, common);
+        if (remote)
+            result.effectiveCommon = common;
+        cache.put(registry, result);
         return result;
     }
 
@@ -118,11 +132,11 @@ public class ModConfig extends PartitioningSerializer.GlobalData {
         #endif
     }
 
-    private static void applyFoodOverride(String registry, Common.FoodConfig config) {
-        if (SOLValheim.Config.common.foodOverrides == null)
+    private static void applyFoodOverride(String registry, Common.FoodConfig config, Common common) {
+        if (common.foodOverrides == null)
             return;
 
-        for (var override : SOLValheim.Config.common.foodOverrides) {
+        for (var override : common.foodOverrides) {
             if (override == null || override.id == null || !override.id.equals(registry))
                 continue;
 
@@ -291,6 +305,13 @@ public class ModConfig extends PartitioningSerializer.GlobalData {
             public int reEatMinimumSeconds = -1;
             public List<MobEffectConfig> extraEffects = new ArrayList<>();
 
+            // Only runtime remote-derived copies carry this context.
+            private transient Common effectiveCommon;
+
+            private Common common() {
+                return effectiveCommon == null ? SOLValheim.Config.common : effectiveCommon;
+            }
+
             public FoodConfig() {
             }
 
@@ -306,7 +327,7 @@ public class ModConfig extends PartitioningSerializer.GlobalData {
             }
 
             public int getTime() {
-                var common = SOLValheim.Config.common;
+                var common = common();
                 double multiplier = Math.max(0.01, common.foodDurationMultiplier) * Math.max(0.01, durationMultiplier);
                 int time = (int) Math.round(common.defaultTimer * 20.0 * saturationModifier * nutrition * multiplier);
                 int minimum = Math.max(1, common.minimumFoodDurationSeconds) * 20;
@@ -314,7 +335,7 @@ public class ModConfig extends PartitioningSerializer.GlobalData {
             }
 
             public int getHearts() {
-                var common = SOLValheim.Config.common;
+                var common = common();
                 double value = nutrition * Math.max(0.0, common.foodHealthMultiplier) * Math.max(0.0, healthMultiplier);
                 return Math.max((int) Math.round(value), 2);
             }
@@ -324,12 +345,12 @@ public class ModConfig extends PartitioningSerializer.GlobalData {
             }
 
             public float getReEatPercentage() {
-                float configured = reEatPercentage >= 0f ? reEatPercentage : SOLValheim.Config.common.eatAgainPercentage;
+                float configured = reEatPercentage >= 0f ? reEatPercentage : common().eatAgainPercentage;
                 return Mth.clamp(configured, 0f, 1f);
             }
 
             public int getReEatMinimumTicks() {
-                int seconds = reEatMinimumSeconds >= 0 ? reEatMinimumSeconds : SOLValheim.Config.common.reEatMinimumSeconds;
+                int seconds = reEatMinimumSeconds >= 0 ? reEatMinimumSeconds : common().reEatMinimumSeconds;
                 return Math.max(0, seconds) * 20;
             }
 

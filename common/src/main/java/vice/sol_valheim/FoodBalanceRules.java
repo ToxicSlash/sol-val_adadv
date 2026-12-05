@@ -7,7 +7,12 @@ public final class FoodBalanceRules {
     }
 
     public static void applyNamespaceRules(String itemId, ModConfig.Common.FoodConfig config) {
-        if (itemId == null || config == null || SOLValheim.Config == null || SOLValheim.Config.common.namespaceFoodRules == null)
+        if (SOLValheim.Config != null)
+            applyNamespaceRules(itemId, config, SOLValheim.Config.common);
+    }
+
+    public static void applyNamespaceRules(String itemId, ModConfig.Common.FoodConfig config, ModConfig.Common common) {
+        if (itemId == null || config == null || common == null || common.namespaceFoodRules == null)
             return;
 
         ResourceLocation id = ResourceLocation.tryParse(itemId);
@@ -15,7 +20,7 @@ public final class FoodBalanceRules {
             return;
 
         String namespace = id.getNamespace();
-        for (var rule : SOLValheim.Config.common.namespaceFoodRules) {
+        for (var rule : common.namespaceFoodRules) {
             if (rule == null || rule.namespace == null || !namespace.equals(rule.namespace.trim()))
                 continue;
 

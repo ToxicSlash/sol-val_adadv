@@ -10,6 +10,9 @@ import net.minecraft.world.item.Items;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import vice.sol_valheim.DietConfig;
+import vice.sol_valheim.ClientFoodRules;
+import vice.sol_valheim.ModConfig;
+import vice.sol_valheim.ConsumptionSystem;
 import vice.sol_valheim.SOLValheim;
 import vice.sol_valheim.accessors.PlayerEntityMixinDataAccessor;
 
@@ -25,11 +28,17 @@ final class ConnectedClientRegression {
     static void register() {
         if (!"true".equals(System.getenv("SOL_CONNECTED_CLIENT"))) return;
         var probe = new ConnectedClientRegression();
+        SOLValheim.Config.common.eatAgainPercentage = 1f;
+        SOLValheim.Config.common.foodDurationMultiplier = 1f;
+        ModConfig.clearRuntimeCaches();
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             client.options.keyUse.setDown(false);
             require(probe.phase == 6, "disconnect before gameplay acceptance");
             require(DietConfig.getTooltip("minecraft:apple") == DietConfig.get("minecraft:apple"),
                     "disconnect restores local tooltip mapping");
+            require(ClientFoodRules.current() == null && ModConfig.getClientFoodConfig(new ItemStack(Items.APPLE)).getReEatPercentage() == 1f,
+                    "remote food rules cleared while local preferences survive");
+            LOG.info("SOL_CONNECTED_CLIENT_CASE rules_disconnect");
             LOG.info("SOL_CONNECTED_CLIENT_CASE disconnect");
             LOG.info("SOL_CONNECTED_CLIENT_PASS");
             client.stop();
@@ -45,10 +54,20 @@ final class ConnectedClientRegression {
         switch (phase) {
             case 0 -> {
                 var remote = DietConfig.getTooltip("minecraft:apple");
-                if (remote == null || remote.points != 7 || stomach.MaxItemSlots != 2
+                if (ClientFoodRules.current() == null || remote == null || remote.points != 7 || stomach.MaxItemSlots != 2
                         || !player.getMainHandItem().is(Items.APPLE)) return;
                 require(SOLValheim.Config.common.maxSlots == 3, "fixture local slot count should differ");
                 require(DietConfig.get("minecraft:apple") != remote, "remote tooltip isolated from local map");
+                var apple = new ItemStack(Items.APPLE);
+                var serverRules = ModConfig.getClientFoodConfig(apple);
+                var localRules = ModConfig.getFoodConfig(apple);
+                require(serverRules.nutrition == 6 && serverRules.getReEatPercentage() == 0.05f
+                        && serverRules.getTime() != localRules.getTime()
+                        && localRules.getReEatPercentage() == 1f,
+                        "server overrides and duration/threshold differ from local rules");
+                require(SOLValheim.Config.common.foodDurationMultiplier == 1f,
+                        "remote rules cannot mutate local config");
+                LOG.info("SOL_CONNECTED_CLIENT_CASE rules_sync");
                 LOG.info("SOL_CONNECTED_CLIENT_CASE initial_sync");
                 client.options.keyUse.setDown(true);
                 client.gameMode.useItem(player, InteractionHand.MAIN_HAND);
@@ -57,6 +76,13 @@ final class ConnectedClientRegression {
             case 1 -> {
                 if (stomach.getEatenFood(new ItemStack(Items.APPLE)) == null) return;
                 client.options.keyUse.setDown(false);
+                require(!ConsumptionSystem.canConsume(player, new ItemStack(Items.APPLE)),
+                        "server threshold rejects repeat despite permissive local config");
+                if (player.getMainHandItem().is(Items.APPLE)) {
+                    client.gameMode.useItem(player, InteractionHand.MAIN_HAND);
+                    require(!player.isUsingItem(), "client repeat animation rejected");
+                }
+                LOG.info("SOL_CONNECTED_CLIENT_CASE rules_reject_repeat");
                 LOG.info("SOL_CONNECTED_CLIENT_CASE apple_sync");
                 phase = 2;
             }

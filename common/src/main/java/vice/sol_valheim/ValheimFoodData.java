@@ -54,6 +54,10 @@ public class ValheimFoodData
     public int MaxItemSlots = sol_valheim$configuredMaxSlots();
     private boolean serverSnapshot;
 
+    private ModConfig.Common.FoodConfig resolveFood(ItemStack stack) {
+        return serverSnapshot ? ModConfig.getClientFoodConfig(stack) : ModConfig.getFoodConfig(stack);
+    }
+
     public void eatItem(ItemStack food)
     {
         sol_valheim$sanitizeMaxSlots();
@@ -61,7 +65,7 @@ public class ValheimFoodData
         if (food == null || food.isEmpty() || food.is(Items.ROTTEN_FLESH))
             return;
 
-        var config = ModConfig.getFoodConfig(food);
+        var config = resolveFood(food);
         if (config == null)
             return;
 
@@ -118,7 +122,7 @@ public class ValheimFoodData
         if (food.is(Items.ROTTEN_FLESH))
             return true;
 
-        if (ModConfig.getFoodConfig(food) == null)
+        if (resolveFood(food) == null)
             return false;
 
         if (food.getUseAnimation() == UseAnim.DRINK)
@@ -214,7 +218,7 @@ public class ValheimFoodData
         float foodNutrition = 0f;
         for (var item : ItemEntries)
         {
-            var food = ModConfig.getFoodConfig(item.item);
+            var food = resolveFood(item.item);
             if (food != null)
                 foodNutrition += food.getHearts();
         }
@@ -222,8 +226,8 @@ public class ValheimFoodData
         float total = foodNutrition;
         if (DrinkSlot != null)
         {
-            total = foodNutrition * (1.0f + SOLValheim.Config.common.drinkSlotFoodEffectivenessBonus);
-            var drink = ModConfig.getFoodConfig(DrinkSlot.item);
+            total = foodNutrition * (1.0f + (serverSnapshot ? ClientFoodRules.effectiveCommon() : SOLValheim.Config.common).drinkSlotFoodEffectivenessBonus);
+            var drink = resolveFood(DrinkSlot.item);
             if (drink != null)
                 total += drink.getHearts();
         }
@@ -236,7 +240,7 @@ public class ValheimFoodData
         float foodRegen = 0f;
         for (var item : ItemEntries)
         {
-            var food = ModConfig.getFoodConfig(item.item);
+            var food = resolveFood(item.item);
             if (food != null)
                 foodRegen += food.getHealthRegen();
         }
@@ -244,8 +248,8 @@ public class ValheimFoodData
         float regen = 0.25f + foodRegen;
         if (DrinkSlot != null)
         {
-            regen = 0.25f + foodRegen * (1.0f + SOLValheim.Config.common.drinkSlotFoodEffectivenessBonus);
-            var drink = ModConfig.getFoodConfig(DrinkSlot.item);
+            regen = 0.25f + foodRegen * (1.0f + (serverSnapshot ? ClientFoodRules.effectiveCommon() : SOLValheim.Config.common).drinkSlotFoodEffectivenessBonus);
+            var drink = resolveFood(DrinkSlot.item);
             if (drink != null)
                 regen += drink.getHealthRegen();
         }
@@ -316,7 +320,8 @@ public class ValheimFoodData
 
             int ticks = tag.getInt("ticks" + count);
             var eaten = new EatenFoodItem(stack, ticks);
-            if (ticks > 0 && sol_valheim$isValidFoodEntry(eaten))
+            eaten.clientSnapshot = serverSnapshot;
+            if (ticks > 0 && instance.sol_valheim$isValidFoodEntry(eaten))
                 instance.ItemEntries.add(eaten);
         }
         instance.sol_valheim$sortEntries();
@@ -331,7 +336,8 @@ public class ValheimFoodData
             ItemStack stack = sol_valheim$readStack(drink, tag, drinkDataKey);
             if (stack != null) {
                 var eaten = new EatenFoodItem(stack, drinkTicks);
-                if (sol_valheim$isValidFoodEntry(eaten))
+                eaten.clientSnapshot = serverSnapshot;
+                if (instance.sol_valheim$isValidFoodEntry(eaten))
                     instance.DrinkSlot = eaten;
             }
         }
@@ -374,27 +380,32 @@ public class ValheimFoodData
         return Math.max(2, Math.min(5, SOLValheim.Config.common.maxSlots));
     }
 
-    private static boolean sol_valheim$isValidFoodEntry(EatenFoodItem entry) {
+    private boolean sol_valheim$isValidFoodEntry(EatenFoodItem entry) {
         return entry != null
                 && entry.item != null
                 && !entry.item.isEmpty()
                 && !entry.item.is(Items.AIR)
-                && ModConfig.getFoodConfig(entry.item) != null;
+                && resolveFood(entry.item) != null;
     }
 
     public static class EatenFoodItem {
         public ItemStack item;
         public int ticksLeft;
+        private boolean clientSnapshot;
+
+        public ModConfig.Common.FoodConfig foodConfig() {
+            return clientSnapshot ? ModConfig.getClientFoodConfig(item) : ModConfig.getFoodConfig(item);
+        }
 
         public boolean canEatEarly() {
-            var config = ModConfig.getFoodConfig(item);
+            var config = foodConfig();
             if (config == null)
                 return false;
             return ticksLeft <= config.getReEatThresholdTicks();
         }
 
         public int getReEatThresholdTicks() {
-            var config = ModConfig.getFoodConfig(item);
+            var config = foodConfig();
             return config == null ? 0 : config.getReEatThresholdTicks();
         }
 
@@ -408,6 +419,7 @@ public class ValheimFoodData
         public EatenFoodItem(EatenFoodItem eaten)
         {
             this(eaten.item, eaten.ticksLeft);
+            this.clientSnapshot = eaten.clientSnapshot;
         }
     }
 }

@@ -16,7 +16,7 @@ public final class ConsumptionSystem {
             return false;
         if (stack.is(Items.ROTTEN_FLESH))
             return true;
-        if (ModConfig.getFoodConfig(stack) == null)
+        if ((player.level().isClientSide ? ModConfig.getClientFoodConfig(stack) : ModConfig.getFoodConfig(stack)) == null)
             return true;
 
         var foodData = ((PlayerEntityMixinDataAccessor) player).sol_valheim$getFoodData();
