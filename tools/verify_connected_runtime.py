@@ -1,5 +1,6 @@
 """Run a packaged, connected SOL client/server against the minimal installed provider closure."""
 import os
+import re
 from pathlib import Path
 import shutil
 import socket
@@ -61,82 +62,99 @@ def main():
         (server_dir / "server.properties").write_text(
             f"server-ip=127.0.0.1\nserver-port={port}\nonline-mode=false\nview-distance=3\n"
             "simulation-distance=3\nlevel-type=minecraft:flat\nlevel-seed=873541\n", encoding="utf-8")
-        server_log, client_log = root / "server.log", root / "client.log"
-        server, client = None, None
-        try:
-            with server_log.open("wb") as out:
-                server = subprocess.Popen(["java", "-Xmx3G", "-jar", "launch.jar", "nogui"],
-                    cwd=server_dir, env=dict(os.environ, SOL_CONNECTED_SERVER="true"),
-                    stdin=subprocess.PIPE, stdout=out, stderr=subprocess.STDOUT)
-                deadline = time.monotonic() + 180
+        first = run_phase(root, server_dir, client_dir, mods, port, "initial", SERVER_CASES, CLIENT_CASES,
+                          {"SOL_CONNECTED_RESTART": "false"})
+        matches = re.findall(r"SOL_CONNECTED_PERSIST (\d+) (\d+) (\d+)", first)
+        if len(matches) != 1:
+            raise RuntimeError("Expected exactly one persistence checkpoint")
+        apple, drink, diet = matches[0]
+        (config / "diets.json").write_text('{"foods":[{"id":"minecraft:apple","diet":"combat","points":9}]}', encoding="utf-8")
+        require_headroom()
+        run_phase(root, server_dir, client_dir, mods, port, "restart",
+                  ("restart_loaded", "restart_blessing", "dimension"),
+                  ("restart_sync", "dimension_sync", "rules_disconnect", "disconnect"),
+                  {"SOL_CONNECTED_RESTART": "true", "SOL_SAVED_APPLE": apple,
+                   "SOL_SAVED_DRINK": drink, "SOL_SAVED_DIET": diet})
+        print("SOL_CONNECTED_FIXTURE_PASS", flush=True)
+
+def run_phase(root, server_dir, client_dir, mods, port, name, server_cases, client_cases, extra):
+    server_log, client_log = root / f"server-{name}.log", root / f"client-{name}.log"
+    server, client = None, None
+    try:
+        with server_log.open("wb") as out:
+            server = subprocess.Popen(["java", "-Xmx3G", "-jar", "launch.jar", "nogui"],
+                cwd=server_dir, env=dict(os.environ, SOL_CONNECTED_SERVER="true", **extra),
+                stdin=subprocess.PIPE, stdout=out, stderr=subprocess.STDOUT)
+            deadline = time.monotonic() + 180
+            heartbeat = time.monotonic()
+            offset = 0
+            while time.monotonic() < deadline:
+                offset, lines = read_rows(server_log, offset)
+                if any("Done (" in line and "For help" in line for line in lines):
+                    break
+                if server.poll() is not None:
+                    raise RuntimeError("server exited before Ready")
+                if time.monotonic() - heartbeat >= 15:
+                    print("SOL_CONNECTED_HEARTBEAT server startup", flush=True)
+                    heartbeat = time.monotonic()
+                time.sleep(.5)
+            else:
+                raise RuntimeError("server Ready timeout")
+            args = [os.environ["SOL_PROD_GRADLE"], "-p", str(ROOT / "tools/production-client"),
+                    f"-PsolFixtureMods={mods}", f"-PsolClientDir={client_dir}",
+                    f"-PsolServer=127.0.0.1:{port}", "runSolClient", "--no-daemon", "--max-workers=2",
+                    "-Dorg.gradle.jvmargs=-Xmx2G"]
+            with client_log.open("wb") as client_out:
+                client = subprocess.Popen(args, cwd=ROOT, env=dict(os.environ, SOL_CONNECTED_CLIENT="true", **extra),
+                    stdout=client_out, stderr=subprocess.STDOUT)
+                deadline = time.monotonic() + 600
                 heartbeat = time.monotonic()
-                offset = 0
+                offsets = [0, 0]
                 while time.monotonic() < deadline:
-                    offset, lines = read_rows(server_log, offset)
-                    if any("Done (" in line and "For help" in line for line in lines):
-                        break
+                    for i, log in enumerate((server_log, client_log)):
+                        offsets[i], lines = read_rows(log, offsets[i])
+                        for line in lines:
+                            if "SOL_CONNECTED_" in line:
+                                print(line, flush=True)
                     if server.poll() is not None:
-                        raise RuntimeError("server exited before Ready")
+                        raise RuntimeError("server exited during connected gameplay")
+                    if client.poll() is not None:
+                        break
                     if time.monotonic() - heartbeat >= 15:
-                        print("SOL_CONNECTED_HEARTBEAT server startup", flush=True)
+                        print("SOL_CONNECTED_HEARTBEAT client gameplay", flush=True)
                         heartbeat = time.monotonic()
                     time.sleep(.5)
                 else:
-                    raise RuntimeError("server Ready timeout")
-                args = [os.environ["SOL_PROD_GRADLE"], "-p", str(ROOT / "tools/production-client"),
-                        f"-PsolFixtureMods={mods}", f"-PsolClientDir={client_dir}",
-                        f"-PsolServer=127.0.0.1:{port}", "runSolClient", "--no-daemon", "--max-workers=2",
-                        "-Dorg.gradle.jvmargs=-Xmx2G"]
-                with client_log.open("wb") as client_out:
-                    client = subprocess.Popen(args, cwd=ROOT, env=dict(os.environ, SOL_CONNECTED_CLIENT="true"),
-                        stdout=client_out, stderr=subprocess.STDOUT)
-                    deadline = time.monotonic() + 600
-                    heartbeat = time.monotonic()
-                    offsets = [0, 0]
-                    while time.monotonic() < deadline:
-                        for i, log in enumerate((server_log, client_log)):
-                            offsets[i], lines = read_rows(log, offsets[i])
-                            for line in lines:
-                                if "SOL_CONNECTED_" in line:
-                                    print(line, flush=True)
-                        if server.poll() is not None:
-                            raise RuntimeError("server exited during connected gameplay")
-                        if client.poll() is not None:
-                            break
-                        if time.monotonic() - heartbeat >= 15:
-                            print("SOL_CONNECTED_HEARTBEAT client gameplay", flush=True)
-                            heartbeat = time.monotonic()
-                        time.sleep(.5)
-                    else:
-                        raise RuntimeError("client gameplay timeout")
-                    if client.returncode != 0:
-                        raise RuntimeError("production client failed")
-                # Allow the server to process the client's real disconnect.
-                deadline = time.monotonic() + 15
-                while time.monotonic() < deadline:
-                    if "SOL_CONNECTED_SERVER_PASS" in server_log.read_text(encoding="utf-8", errors="replace"):
-                        break
-                    time.sleep(.25)
-                for log, side, cases in ((server_log, "SERVER", SERVER_CASES), (client_log, "CLIENT", CLIENT_CASES)):
-                    content = log.read_text(encoding="utf-8", errors="replace")
-                    for case in cases:
-                        if f"SOL_CONNECTED_{side}_CASE {case}" not in content:
-                            raise RuntimeError(f"Missing {side} witness {case}")
-                    if f"SOL_CONNECTED_{side}_PASS" not in content:
-                        raise RuntimeError(f"Missing {side} completion")
-                server.stdin.write(b"stop\n")
-                server.stdin.flush()
-                if server.wait(timeout=40) != 0:
-                    raise RuntimeError("server shutdown failed")
-                print("SOL_CONNECTED_FIXTURE_PASS", flush=True)
-        except BaseException:
-            for log in (server_log, client_log):
-                if log.exists():
-                    print(log.name, "\n".join(log.read_text(encoding="utf-8", errors="replace").splitlines()[-100:]), flush=True)
-            raise
-        finally:
-            terminate(client)
-            terminate(server)
+                    raise RuntimeError("client gameplay timeout")
+                if client.returncode != 0:
+                    raise RuntimeError("production client failed")
+            # Allow the server to process the client's real disconnect.
+            deadline = time.monotonic() + 15
+            while time.monotonic() < deadline:
+                if "SOL_CONNECTED_SERVER_PASS" in server_log.read_text(encoding="utf-8", errors="replace"):
+                    break
+                time.sleep(.25)
+            for log, side, cases in ((server_log, "SERVER", server_cases), (client_log, "CLIENT", client_cases)):
+                content = log.read_text(encoding="utf-8", errors="replace")
+                for case in cases:
+                    if f"SOL_CONNECTED_{side}_CASE {case}" not in content:
+                        raise RuntimeError(f"Missing {side} witness {case}")
+                if f"SOL_CONNECTED_{side}_PASS" not in content:
+                    raise RuntimeError(f"Missing {side} completion")
+            server.stdin.write(b"stop\n")
+            server.stdin.flush()
+            if server.wait(timeout=40) != 0:
+                raise RuntimeError("server shutdown failed")
+            print("SOL_CONNECTED_PHASE_PASS", name, flush=True)
+            return server_log.read_text(encoding="utf-8", errors="replace")
+    except BaseException:
+        for log in (server_log, client_log):
+            if log.exists():
+                print(log.name, "\n".join(log.read_text(encoding="utf-8", errors="replace").splitlines()[-100:]), flush=True)
+        raise
+    finally:
+        terminate(client)
+        terminate(server)
 
 if __name__ == "__main__":
     main()

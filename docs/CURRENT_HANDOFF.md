@@ -6,11 +6,11 @@ Scope: keep main, live pack/saves, registry IDs, save/config semantics and balan
 
 ## Next batch
 
-Connected suite passed on afe8f2e, run 47468991310. Current batch adds a versioned optional server food-rules channel, client-only isolated balance snapshot/cache (duration, thresholds, health, slots, namespace and item overrides), explicit side selection and disconnect invalidation; local HUD settings remain unchanged. Verify connected fixture with deliberately conflicting local and server food settings, actual repeat rejection and rule reset. No production balance changes or full pack. Remaining: creative/cake/purge, bow/shield sync, reconnect, sleep/dimension/death, legacy tickfix, invalid rule payload and old-peer coverage. Inspect the new connected run before declaring the rules gate complete.
+Server-authoritative rules passed on 36ac864, run 47489019247. Current batch extends the same connected suite with a clean dedicated server stop/reopen and second client process using the same player and disposable world. It checks persisted food/drink/diet timers against the initial checkpoint (bounded by 100 live ticks from completion to disconnect), seven saved diet points and glass bottle, restored blessing, changed server rule and tooltip values on reconnect, and real spectator Nether transfer. Production after-world-change/respawn hooks send the authoritative stomach after vanilla transitions. No live pack or balance changes. Verify both phases and clean exits; the respawn hook itself, death/sleep, same-process reconnect, legacy tickfix, creative/cake/purge, bow/shield sync, invalid payloads and old peers remain unverified.
 
 ## Evidence
 
-Reviewed source and latest tested source before current batch: afe8f2ed912711891d6b2b564cff5f36e87e4766. Current rule-sync batch is the commit containing this handoff; runtime pending.
+Reviewed source and latest tested source before current batch: 36ac8647cee8ed16c3ab478bddcff5a1ddf24c71. Current lifecycle batch is the commit containing this handoff; runtime pending.
 
 | Criterion | Observed result | Evidence |
 | --- | --- | --- |
@@ -19,7 +19,8 @@ Reviewed source and latest tested source before current batch: afe8f2ed912711891
 | Detached player | Passed 8 markers, remap and clean reduced server exit | [47326247049](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/47326247049): eat/reject, untracked gate, interrupted milk, milk completion, purge, nested honey exactly one sync request, pre-login diet restore, paired tick/doTick ownership |
 | Client overlay and packet bounds | Passed, 10 detached markers and clean shutdown | [47466088259](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/47466088259), 61a59fb; mapping isolation, invalid mapping, codec and UTF-8 bounds |
 | Connected gameplay | Passed both sides and clean exit | [47468991310](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/47468991310): join, apple, five real server ticks, interrupted honey, completion and disconnect |
-| Server food rules | Implemented; connected conflicting-config test pending | Current push; reconnect, invalid payloads, old peers and other lifecycle gates remain |
+| Server food rules | Passed connected conflicting-config and disconnect checks | [47489019247](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/47489019247), 36ac864 |
+| Restart and dimension sync | Implemented; unverified | Current connected push, same world/player in fresh processes; respawn hook not yet exercised |
 | Pre-pack and installed pack gate | Not yet ready | Deferred until reduced integration, save lifecycle and performance milestones |
 
 ## Decisions and remaining work

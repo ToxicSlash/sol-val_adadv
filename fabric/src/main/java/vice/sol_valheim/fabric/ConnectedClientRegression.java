@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.slf4j.Logger;
@@ -19,6 +20,7 @@ import vice.sol_valheim.accessors.PlayerEntityMixinDataAccessor;
 /** Drives actual vanilla client use packets and observes the server's normal SOL sync. */
 final class ConnectedClientRegression {
     private static final Logger LOG = LoggerFactory.getLogger("sol_valheim/connected_client");
+    private static final boolean RESTART = "true".equals(System.getenv("SOL_CONNECTED_RESTART"));
     private int phase, ticks;
 
     private static void require(boolean condition, String message) {
@@ -28,6 +30,7 @@ final class ConnectedClientRegression {
     static void register() {
         if (!"true".equals(System.getenv("SOL_CONNECTED_CLIENT"))) return;
         var probe = new ConnectedClientRegression();
+        if (RESTART) probe.phase = 10;
         SOLValheim.Config.common.eatAgainPercentage = 1f;
         SOLValheim.Config.common.foodDurationMultiplier = 1f;
         ModConfig.clearRuntimeCaches();
@@ -119,6 +122,35 @@ final class ConnectedClientRegression {
                 LOG.info("SOL_CONNECTED_CLIENT_CASE honey_sync");
                 phase = 6;
                 client.getConnection().getConnection().disconnect(Component.literal("SOL fixture complete"));
+            }
+            case 10 -> {
+                var remote = DietConfig.getTooltip("minecraft:apple");
+                if (ClientFoodRules.current() == null || remote == null || remote.points != 9
+                        || stomach.MaxItemSlots != 2 || !stomach.hasActiveFood()
+                        || !player.getOffhandItem().is(Items.GLASS_BOTTLE)) return;
+                require(stomach.getEatenFood(new ItemStack(Items.APPLE)) != null
+                        && stomach.DrinkSlot != null && stomach.DrinkSlot.item.is(Items.HONEY_BOTTLE),
+                        "restart snapshot includes both persisted slots");
+                require(ModConfig.getClientFoodConfig(new ItemStack(Items.APPLE)).getReEatPercentage() == 0.10f
+                        && SOLValheim.Config.common.eatAgainPercentage == 1f,
+                        "reconnect installs changed server rules");
+                LOG.info("SOL_CONNECTED_CLIENT_CASE restart_sync");
+                // Vanilla carried-item packet acknowledges receipt of join sync.
+                player.getInventory().selected = 1;
+                phase = 11;
+                ticks = 0;
+            }
+            case 11 -> {
+                if (!client.level.dimension().equals(Level.NETHER)) return;
+                if (stomach.MaxItemSlots != 2 || stomach.getEatenFood(new ItemStack(Items.APPLE)) == null
+                        || stomach.DrinkSlot == null) return;
+                if (++ticks < 5) return;
+                require(stomach.DrinkSlot.item.is(Items.HONEY_BOTTLE), "dimension drink snapshot");
+                require(ModConfig.getClientFoodConfig(new ItemStack(Items.APPLE)).getReEatPercentage() == 0.10f,
+                        "dimension retains server rules");
+                LOG.info("SOL_CONNECTED_CLIENT_CASE dimension_sync");
+                phase = 6;
+                client.getConnection().getConnection().disconnect(Component.literal("SOL restart fixture complete"));
             }
             default -> throw new IllegalStateException("unknown phase");
         }

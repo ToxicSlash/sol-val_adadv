@@ -8,6 +8,10 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import vice.sol_valheim.DietCategory;
+import vice.sol_valheim.DietEffects;
+import vice.sol_valheim.accessors.DietDataAccessor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import vice.sol_valheim.DietConfig;
@@ -19,6 +23,7 @@ import vice.sol_valheim.accessors.PlayerEntityMixinDataAccessor;
 /** Opt-in disposable loopback fixture. No handlers registered in normal gameplay. */
 final class ConnectedServerRegression {
     private static final Logger LOG = LoggerFactory.getLogger("sol_valheim/connected_server");
+    private static final boolean RESTART = "true".equals(System.getenv("SOL_CONNECTED_RESTART"));
     private ServerPlayer player;
     private int phase, ticks, initialTimer;
     private long initialSequence;
@@ -33,20 +38,35 @@ final class ConnectedServerRegression {
         var probe = new ConnectedServerRegression();
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             SOLValheim.Config.common.maxSlots = 2;
-            SOLValheim.Config.common.foodDurationMultiplier = 1.5f;
-            SOLValheim.Config.common.eatAgainPercentage = 0.05f;
+            SOLValheim.Config.common.foodDurationMultiplier = RESTART ? 2f : 1.5f;
+            SOLValheim.Config.common.eatAgainPercentage = RESTART ? 0.10f : 0.05f;
             SOLValheim.Config.common.reEatMinimumSeconds = 0;
             var rule = new ModConfig.Common.FoodOverride();
             rule.id = "minecraft:apple";
             rule.nutrition = 6;
             SOLValheim.Config.common.foodOverrides.add(rule);
             ModConfig.clearRuntimeCaches();
-            require(DietConfig.get("minecraft:apple").points == 7, "fixture mapping not loaded");
+            require(DietConfig.get("minecraft:apple").points == (RESTART ? 9 : 7), "fixture mapping not loaded");
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             var player = handler.player;
             require(probe.player == null && player.getGameProfile().getName().equals("SOLVisual"), "unexpected player");
             probe.player = player;
+            if (RESTART) {
+                var stomach = ((PlayerEntityMixinDataAccessor) player).sol_valheim$getFoodData();
+                var diet = ((DietDataAccessor) player).sol_valheim$getDietData();
+                var apple = stomach.getEatenFood(new ItemStack(Items.APPLE));
+                require(apple != null && stomach.DrinkSlot != null
+                        && stomach.DrinkSlot.item.is(Items.HONEY_BOTTLE), "both persisted slots restored");
+                checkRestoredTimer(apple.ticksLeft, "SOL_SAVED_APPLE");
+                checkRestoredTimer(stomach.DrinkSlot.ticksLeft, "SOL_SAVED_DRINK");
+                require(diet.getPoints(DietCategory.COMBAT) == 7, "persisted diet points not re-awarded or remapped");
+                checkRestoredTimer(diet.getDecayTicks(DietCategory.COMBAT), "SOL_SAVED_DIET");
+                require(player.getOffhandItem().is(Items.GLASS_BOTTLE), "persisted inventory bottle");
+                probe.phase = 10;
+                LOG.info("SOL_CONNECTED_SERVER_CASE restart_loaded");
+                return;
+            }
             player.setGameMode(GameType.SURVIVAL);
             player.getInventory().clearContent();
             player.getInventory().selected = 0;
@@ -60,6 +80,14 @@ final class ConnectedServerRegression {
             require(probe.phase == 4, "disconnected before all gameplay cases passed");
             LOG.info("SOL_CONNECTED_SERVER_PASS");
         });
+    }
+
+    private static void checkRestoredTimer(int restored, String key) {
+        int saved = Integer.parseInt(System.getenv(key));
+        // Only the short interval from completion to disconnect can elapse;
+        // real offline time and server restart must not advance these timers.
+        require(restored > 0 && restored <= saved && saved - restored <= 100,
+                key + " persisted timer mismatch: " + restored + " versus " + saved);
     }
 
     private void tick() {
@@ -109,7 +137,31 @@ final class ConnectedServerRegression {
                 require(accessor.sol_valheim$getFoodCompletionSequence() == initialSequence + 2,
                         "one edible drink completion");
                 require(apple != null && stomach.ItemEntries.size() == 1, "drink preserves food slot");
+                var diet = ((DietDataAccessor) player).sol_valheim$getDietData();
+                require(diet.getPoints(DietCategory.COMBAT) == 7, "one apple diet award");
+                LOG.info("SOL_CONNECTED_PERSIST {} {} {}", apple.ticksLeft, stomach.DrinkSlot.ticksLeft,
+                        diet.getDecayTicks(DietCategory.COMBAT));
                 LOG.info("SOL_CONNECTED_SERVER_CASE honey");
+                phase = 4;
+            }
+            case 10 -> {
+                if (player.getInventory().selected != 1) return;
+                require(apple != null && stomach.DrinkSlot != null
+                        && player.hasEffect(DietEffects.primary(DietCategory.COMBAT)),
+                        "saved diet blessing restored during actual login");
+                LOG.info("SOL_CONNECTED_SERVER_CASE restart_blessing");
+                // Spectator transfer isolates the world-change contract from
+                // incidental portal generation, fall or suffocation damage.
+                var target = player.getServer().getLevel(Level.NETHER);
+                require(target != null, "Nether available");
+                player.setGameMode(GameType.SPECTATOR);
+                player.teleportTo(target, 0.5, 100, 0.5, 0f, 0f);
+                phase = 11;
+            }
+            case 11 -> {
+                require(player.level().dimension().equals(Level.NETHER)
+                        && apple != null && stomach.DrinkSlot != null, "dimension change preserves food");
+                LOG.info("SOL_CONNECTED_SERVER_CASE dimension");
                 phase = 4;
             }
             default -> throw new IllegalStateException("unknown phase");
