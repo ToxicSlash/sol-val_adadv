@@ -11,6 +11,10 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.GameRules;
 import vice.sol_valheim.DietCategory;
 import vice.sol_valheim.DietEffects;
 import vice.sol_valheim.accessors.DietDataAccessor;
@@ -28,7 +32,9 @@ final class ConnectedServerRegression {
     private static final boolean RESTART = "true".equals(System.getenv("SOL_CONNECTED_RESTART"));
     private ServerPlayer player;
     private int phase, ticks, initialTimer;
-    private long initialSequence;
+    private long initialSequence, sleepStartDay, sleepStartGame;
+    private int sleepStartApple;
+    private ServerPlayer deadPlayer;
     private boolean interruptedUseStarted;
 
     private static void require(boolean condition, String message) {
@@ -76,7 +82,14 @@ final class ConnectedServerRegression {
             probe.initialSequence = ((PlayerEntityMixinDataAccessor) player).sol_valheim$getFoodCompletionSequence();
             LOG.info("SOL_CONNECTED_SERVER_CASE joined");
         });
-        ServerTickEvents.END_SERVER_TICK.register(server -> probe.tick());
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (probe.phase == 15 && probe.deadPlayer != null) {
+                var replacement = server.getPlayerList().getPlayer(probe.deadPlayer.getUUID());
+                if (replacement != null && replacement != probe.deadPlayer)
+                    probe.player = replacement;
+            }
+            probe.tick();
+        });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             if (handler.player != probe.player) return;
             require(probe.phase == 4, "disconnected before all gameplay cases passed");
@@ -167,6 +180,64 @@ final class ConnectedServerRegression {
                 require(player.level().dimension().equals(Level.NETHER)
                         && apple != null && stomach.DrinkSlot != null, "dimension change preserves food");
                 LOG.info("SOL_CONNECTED_SERVER_CASE dimension");
+                phase = 12;
+            }
+            case 12 -> {
+                if (player.getInventory().selected != 2) return;
+                var world = player.getServer().overworld();
+                world.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, player.getServer());
+                for (int x = -3; x <= 3; x++)
+                    for (int z = -3; z <= 3; z++)
+                        world.setBlockAndUpdate(new BlockPos(x, 140, z), Blocks.OBSIDIAN.defaultBlockState());
+                world.setBlockAndUpdate(new BlockPos(0, 141, 0), Blocks.RED_BED.defaultBlockState()
+                        .setValue(BedBlock.FACING, Direction.EAST).setValue(BedBlock.PART, BedPart.FOOT));
+                world.setBlockAndUpdate(new BlockPos(1, 141, 0), Blocks.RED_BED.defaultBlockState()
+                        .setValue(BedBlock.FACING, Direction.EAST).setValue(BedBlock.PART, BedPart.HEAD));
+                player.teleportTo(world, 0.5, 141, 1.5, 0f, 0f);
+                phase = 13;
+            }
+            case 13 -> {
+                if (player.getInventory().selected != 3) return;
+                var world = player.getServer().overworld();
+                require(apple != null && stomach.DrinkSlot != null, "return dimension preserves slots");
+                // Deliberate fixture timers: one survives the night, one expires.
+                apple.ticksLeft = 15000;
+                stomach.DrinkSlot.ticksLeft = 1000;
+                world.setDayTime(13000);
+                sleepStartDay = world.getDayTime();
+                sleepStartGame = world.getGameTime();
+                sleepStartApple = apple.ticksLeft;
+                SOLValheim.syncFoodData(player, stomach);
+                require(player.startSleepInBed(new BlockPos(1, 141, 0)).right().isPresent(),
+                        "actual bed sleep started");
+                phase = 14;
+            }
+            case 14 -> {
+                var world = player.getServer().overworld();
+                if (world.getDayTime() < 24000 || player.isSleeping()) return;
+                long elapsed = world.getGameTime() - sleepStartGame;
+                long skipped = world.getDayTime() - sleepStartDay - elapsed;
+                require(skipped > 9000 && skipped <= 11000, "vanilla night skip occurred");
+                require(apple != null && Math.abs(apple.ticksLeft - (sleepStartApple - elapsed - skipped)) <= 2,
+                        "food advances by skipped and ordinary ticks exactly once");
+                require(stomach.DrinkSlot == null, "drink expires during skipped night");
+                LOG.info("SOL_CONNECTED_SERVER_CASE sleep elapsed={} skipped={} apple={}", elapsed, skipped, apple.ticksLeft);
+                phase = 16;
+            }
+            case 16 -> {
+                if (player.getInventory().selected != 4) return;
+                require(apple != null && stomach.DrinkSlot == null, "sleep state before death");
+                deadPlayer = player;
+                phase = 15;
+                player.kill();
+            }
+            case 15 -> {
+                if (player == deadPlayer) return;
+                require(!player.isDeadOrDying() && !stomach.hasActiveFood()
+                        && !((DietDataAccessor) player).sol_valheim$getDietData().hasAny(),
+                        "real respawn clears food and diet");
+                require(!player.hasEffect(DietEffects.primary(DietCategory.COMBAT)), "death removes blessing");
+                LOG.info("SOL_CONNECTED_SERVER_CASE death_respawn");
                 phase = 4;
             }
             default -> throw new IllegalStateException("unknown phase");

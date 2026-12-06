@@ -71,8 +71,8 @@ def main():
         (config / "diets.json").write_text('{"foods":[{"id":"minecraft:apple","diet":"combat","points":9}]}', encoding="utf-8")
         require_headroom()
         run_phase(root, server_dir, client_dir, mods, port, "restart",
-                  ("restart_loaded", "restart_blessing", "dimension"),
-                  ("restart_sync", "dimension_sync", "rules_disconnect", "disconnect"),
+                  ("restart_loaded", "restart_blessing", "dimension", "sleep", "death_respawn"),
+                  ("restart_sync", "dimension_sync", "sleep_sync", "death_respawn_sync", "rules_disconnect", "disconnect"),
                   {"SOL_CONNECTED_RESTART": "true", "SOL_SAVED_APPLE": apple,
                    "SOL_SAVED_DRINK": drink, "SOL_SAVED_DIET": diet})
         print("SOL_CONNECTED_FIXTURE_PASS", flush=True)

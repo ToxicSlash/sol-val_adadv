@@ -22,6 +22,7 @@ final class ConnectedClientRegression {
     private static final Logger LOG = LoggerFactory.getLogger("sol_valheim/connected_client");
     private static final boolean RESTART = "true".equals(System.getenv("SOL_CONNECTED_RESTART"));
     private int phase, ticks, transitionTicks, waitingTicks;
+    private net.minecraft.client.player.LocalPlayer beforeDeath;
 
     private static void require(boolean condition, String message) {
         if (!condition) throw new IllegalStateException("SOL_CONNECTED_CLIENT: " + message);
@@ -59,7 +60,7 @@ final class ConnectedClientRegression {
                     data == null ? -1 : data.MaxItemSlots, ClientFoodRules.current() != null,
                     DietConfig.getTooltip("minecraft:apple") == null ? -1 : DietConfig.getTooltip("minecraft:apple").points);
         }
-        if (phase == 11 && ++transitionTicks % 40 == 0) {
+        if (phase >= 11 && phase <= 15 && ++transitionTicks % 40 == 0) {
             var data = player == null ? null : ((PlayerEntityMixinDataAccessor) player).sol_valheim$getFoodData();
             LOG.info("SOL_CONNECTED_TRANSITION ticks={} world={} screen={} overlay={} slots={} foods={} drink={}",
                     transitionTicks, client.level == null ? "none" : client.level.dimension().location(),
@@ -68,8 +69,14 @@ final class ConnectedClientRegression {
                     data == null ? -1 : data.MaxItemSlots, data == null ? -1 : data.ItemEntries.size(),
                     data != null && data.DrinkSlot != null);
         }
-        if (phase == 11 && transitionTicks > 1200)
+        if (phase >= 11 && phase <= 15 && transitionTicks > 1800)
             throw new IllegalStateException("SOL_CONNECTED_CLIENT: dimension snapshot/loading did not complete in 1200 client ticks");
+        if (phase == 14 && player != null && player.isDeadOrDying()) {
+            beforeDeath = player;
+            player.respawn();
+            phase = 15;
+            return;
+        }
         if (player == null || client.gameMode == null || client.level == null
                 || client.getOverlay() != null || client.screen != null || phase == 6) return;
         var stomach = ((PlayerEntityMixinDataAccessor) player).sol_valheim$getFoodData();
@@ -168,6 +175,32 @@ final class ConnectedClientRegression {
                 require(ModConfig.getClientFoodConfig(new ItemStack(Items.APPLE)).getReEatPercentage() == 0.10f,
                         "dimension retains server rules");
                 LOG.info("SOL_CONNECTED_CLIENT_CASE dimension_sync");
+                player.getInventory().selected = 2;
+                phase = 12;
+                transitionTicks = 0;
+            }
+            case 12 -> {
+                if (!client.level.dimension().equals(Level.OVERWORLD) || stomach.MaxItemSlots != 2
+                        || stomach.getEatenFood(new ItemStack(Items.APPLE)) == null || stomach.DrinkSlot == null) return;
+                player.getInventory().selected = 3;
+                phase = 13;
+                transitionTicks = 0;
+            }
+            case 13 -> {
+                var apple = stomach.getEatenFood(new ItemStack(Items.APPLE));
+                if (stomach.DrinkSlot != null || apple == null || apple.ticksLeft > 5000) return;
+                require(apple.ticksLeft > 0 && stomach.MaxItemSlots == 2, "sleep snapshot keeps surviving apple");
+                LOG.info("SOL_CONNECTED_CLIENT_CASE sleep_sync");
+                player.getInventory().selected = 4;
+                phase = 14;
+                transitionTicks = 0;
+            }
+            case 15 -> {
+                if (player == beforeDeath || player.isDeadOrDying() || stomach.MaxItemSlots != 2
+                        || stomach.hasActiveFood()) return;
+                require(ModConfig.getClientFoodConfig(new ItemStack(Items.APPLE)).getReEatPercentage() == 0.10f,
+                        "respawn retains server food rules");
+                LOG.info("SOL_CONNECTED_CLIENT_CASE death_respawn_sync");
                 phase = 6;
                 client.getConnection().getConnection().disconnect(Component.literal("SOL restart fixture complete"));
             }
