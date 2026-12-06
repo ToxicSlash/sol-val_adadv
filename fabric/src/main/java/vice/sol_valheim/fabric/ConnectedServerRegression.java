@@ -3,6 +3,7 @@ package vice.sol_valheim.fabric;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
@@ -33,7 +34,7 @@ final class ConnectedServerRegression {
     private ServerPlayer player;
     private int phase, ticks, initialTimer;
     private long initialSequence, sleepStartDay, sleepStartGame;
-    private int sleepStartApple;
+    private int sleepStartApple, drinkStartTimer;
     private ServerPlayer deadPlayer;
     private boolean interruptedUseStarted;
 
@@ -45,6 +46,9 @@ final class ConnectedServerRegression {
         if (!"true".equals(System.getenv("SOL_CONNECTED_SERVER"))) return;
         var probe = new ConnectedServerRegression();
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+            boolean legacy = FabricLoader.getInstance().isModLoaded("solvalheimtickfix");
+            require(legacy == "true".equals(System.getenv("SOL_CONNECTED_LEGACY")), "unexpected legacy tickfix presence");
+            LOG.info("SOL_CONNECTED_LEGACY server loaded={}", legacy);
             SOLValheim.Config.common.maxSlots = 2;
             SOLValheim.Config.common.foodDurationMultiplier = RESTART ? 2f : 1.5f;
             SOLValheim.Config.common.eatAgainPercentage = RESTART ? 0.10f : 0.05f;
@@ -154,9 +158,25 @@ final class ConnectedServerRegression {
                 require(apple != null && stomach.ItemEntries.size() == 1, "drink preserves food slot");
                 var diet = ((DietDataAccessor) player).sol_valheim$getDietData();
                 require(diet.getPoints(DietCategory.COMBAT) == 7, "one apple diet award");
+                initialTimer = apple.ticksLeft;
+                drinkStartTimer = stomach.DrinkSlot.ticksLeft;
+                ticks = 0;
+                LOG.info("SOL_CONNECTED_SERVER_CASE honey");
+                phase = 18;
+            }
+            case 18 -> {
+                ticks++;
+                require(apple != null && stomach.DrinkSlot != null
+                        && apple.ticksLeft == initialTimer - ticks
+                        && stomach.DrinkSlot.ticksLeft == drinkStartTimer - ticks,
+                        "one food and drink tick per actual server tick");
+                require(accessor.sol_valheim$getFoodCompletionSequence() == initialSequence + 2,
+                        "no repeated drink completion");
+                if (ticks < 25) return;
+                var diet = ((DietDataAccessor) player).sol_valheim$getDietData();
                 LOG.info("SOL_CONNECTED_PERSIST {} {} {}", apple.ticksLeft, stomach.DrinkSlot.ticksLeft,
                         diet.getDecayTicks(DietCategory.COMBAT));
-                LOG.info("SOL_CONNECTED_SERVER_CASE honey");
+                LOG.info("SOL_CONNECTED_SERVER_CASE paired_timer");
                 phase = 4;
             }
             case 10 -> {
@@ -200,16 +220,33 @@ final class ConnectedServerRegression {
                 if (player.getInventory().selected != 3) return;
                 var world = player.getServer().overworld();
                 require(apple != null && stomach.DrinkSlot != null, "return dimension preserves slots");
+                // Daytime changes do not update the world's cached sky
+                // brightness until a subsequent level tick.
+                world.setDayTime(14000);
+                ticks = 0;
+                phase = 17;
+            }
+            case 17 -> {
+                var world = player.getServer().overworld();
+                if (++ticks < 20) return;
+                require(world.isNight(), "world must report night before attempting sleep");
+                require(apple != null && stomach.DrinkSlot != null, "sleep setup preserves slots");
+                var bed = new BlockPos(1, 141, 0);
+                require(world.getBlockState(bed).is(Blocks.RED_BED)
+                        && world.getBlockState(bed).getValue(BedBlock.PART) == BedPart.HEAD,
+                        "sleep fixture bed head present");
                 // Deliberate fixture timers: one survives the night, one expires.
-                apple.ticksLeft = 15000;
+                apple.ticksLeft = 14500;
                 stomach.DrinkSlot.ticksLeft = 1000;
-                world.setDayTime(13000);
                 sleepStartDay = world.getDayTime();
                 sleepStartGame = world.getGameTime();
                 sleepStartApple = apple.ticksLeft;
                 SOLValheim.syncFoodData(player, stomach);
-                require(player.startSleepInBed(new BlockPos(1, 141, 0)).right().isPresent(),
-                        "actual bed sleep started");
+                var result = player.startSleepInBed(bed);
+                require(result.right().isPresent(), "actual bed sleep rejected: " + result.left()
+                        + "; day=" + world.getDayTime() + "; player=" + player.position()
+                        + "; bed=" + world.getBlockState(bed));
+                LOG.info("SOL_CONNECTED_SLEEP_STARTED day={}", sleepStartDay);
                 phase = 14;
             }
             case 14 -> {
@@ -217,7 +254,7 @@ final class ConnectedServerRegression {
                 if (world.getDayTime() < 24000 || player.isSleeping()) return;
                 long elapsed = world.getGameTime() - sleepStartGame;
                 long skipped = world.getDayTime() - sleepStartDay - elapsed;
-                require(skipped > 9000 && skipped <= 11000, "vanilla night skip occurred");
+                require(skipped > 8500 && skipped <= 10000, "vanilla night skip occurred");
                 require(apple != null && Math.abs(apple.ticksLeft - (sleepStartApple - elapsed - skipped)) <= 2,
                         "food advances by skipped and ordinary ticks exactly once");
                 require(stomach.DrinkSlot == null, "drink expires during skipped night");

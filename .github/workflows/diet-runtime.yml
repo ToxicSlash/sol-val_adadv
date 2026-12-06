@@ -5,7 +5,7 @@ on:
       suite:
         description: Reduced registry providers
         type: choice
-        options: [core, stomach, dimensions, farming, connected]
+        options: [core, stomach, dimensions, farming, connected, connected-legacy]
         default: core
   push:
     branches: [dev]
@@ -83,14 +83,14 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Audit selected reduced installed provider closure
-        if: env.SOL_SUITE != 'connected'
+        if: ${{ !startsWith(env.SOL_SUITE, 'connected') }}
         run: |
           "%PYTHON_EXE%" tools/verify_diet_runtime.py fabric/build/libs --suite "%SOL_SUITE%"
       - name: Provision isolated production client launcher
-        if: env.SOL_SUITE == 'connected'
+        if: startsWith(env.SOL_SUITE, 'connected')
         run: |
           "%PYTHON_EXE%" tools/production-client/prepare_gradle.py
       - name: Verify connected reduced SOL gameplay
-        if: env.SOL_SUITE == 'connected'
+        if: startsWith(env.SOL_SUITE, 'connected')
         run: |
           "%PYTHON_EXE%" tools/verify_connected_runtime.py fabric/build/libs

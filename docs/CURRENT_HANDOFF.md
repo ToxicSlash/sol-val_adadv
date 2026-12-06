@@ -6,11 +6,11 @@ Scope: keep main, live pack/saves, registry IDs, save/config semantics and balan
 
 ## Next batch
 
-Run [47601921610](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/47601921610), 108797b, passed both connected phases including actual restart, persisted timers/points/blessing, changed server settings, real Nether transfer and client stomach sync. Earlier failures 47495479410 and 47504382803 superseded; no claim of their unique root cause. Current batch extends the restart phase: return to Overworld, actual bed sleep with controlled surviving apple and expiring drink, assert elapsed and skipped ticks without double advancement, then real death and vanilla client respawn with empty stomach/diet and authoritative two slots. No production gameplay or config change in this batch. Verify all witnesses, clean shutdown; legacy tickfix, creative/cake/purge, bow/shield sync, same-process reconnect, invalid payloads and old peers remain.
+Run [47712265368](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/47712265368), 8bdcc79: initial connected phase, restart, blessings, changed rules and Nether transfer/client sync passed. Server failed at actual bed entry after setting day time on the same tick; exact BedSleepingProblem not captured. Windows cleanup also hit a temporary JAR lock. Current batch separates night setup from bed entry by 20 actual ticks, checks isNight and bed head, records exact rejection, keeps elapsed/skipped tick and death/respawn assertions, and retries only its own temporary-root cleanup. Adds 25-tick paired food/drink ownership check and opt-in connected-legacy suite selecting the exact installed solvalheimtickfix provider with dependency/hash verification; no production changes or live writes. Verify baseline connected lifecycle first, then dispatch connected-legacy once to compare against matched initial-phase baseline. Legacy suite deliberately runs only initial gameplay, not restart/sleep; no automatic removal or replacement. Remaining creative/cake/purge, bow/shield sync, same-process reconnect, invalid payloads and old peers.
 
 ## Evidence
 
-Reviewed source and latest tested source before current batch: 108797bb4e3b49fa224f4acbcd8cbb62bf6db172, passing. Current sleep/death batch is the commit containing this handoff; runtime pending.
+Reviewed source and latest tested source before current batch: 8bdcc79ccef3848dbc0cb5dae81979ba90195033 (partial failure); latest fully passing 108797b. Current fixture batch is the commit containing this handoff; runtime pending.
 
 | Criterion | Observed result | Evidence |
 | --- | --- | --- |
@@ -21,7 +21,8 @@ Reviewed source and latest tested source before current batch: 108797bb4e3b49fa2
 | Connected gameplay | Passed both sides and clean exit | [47468991310](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/47468991310): join, apple, five real server ticks, interrupted honey, completion and disconnect |
 | Server food rules | Passed connected conflicting-config and disconnect checks | [47489019247](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/47489019247), 36ac864 |
 | Restart and dimension sync | Passed both connected phases | [47601921610](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/47601921610), 108797b |
-| Sleep and death/respawn | Implemented, unverified | Current connected batch; legacy tickfix comparison remains |
+| Sleep and death/respawn | Bed-entry failure; death not reached | [47712265368](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/47712265368); retry after night state update, exact rejection diagnostic |
+| Legacy tickfix | Opt-in installed-provider comparison prepared, unverified | Run connected-legacy after baseline passes; verify paired food/drink timer ownership and clean shutdown |
 | Pre-pack and installed pack gate | Not yet ready | Deferred until reduced integration, save lifecycle and performance milestones |
 
 ## Decisions and remaining work

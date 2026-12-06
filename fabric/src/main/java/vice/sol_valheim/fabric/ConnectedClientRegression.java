@@ -2,6 +2,7 @@ package vice.sol_valheim.fabric;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -30,6 +31,9 @@ final class ConnectedClientRegression {
 
     static void register() {
         if (!"true".equals(System.getenv("SOL_CONNECTED_CLIENT"))) return;
+        boolean legacy = FabricLoader.getInstance().isModLoaded("solvalheimtickfix");
+        require(legacy == "true".equals(System.getenv("SOL_CONNECTED_LEGACY")), "unexpected legacy tickfix presence");
+        LOG.info("SOL_CONNECTED_LEGACY client loaded={}", legacy);
         var probe = new ConnectedClientRegression();
         if (RESTART) probe.phase = 10;
         SOLValheim.Config.common.eatAgainPercentage = 1f;
@@ -146,6 +150,15 @@ final class ConnectedClientRegression {
                         && stomach.getEatenFood(new ItemStack(Items.APPLE)) != null, "drink snapshot preserves apple");
                 client.options.keyUse.setDown(false);
                 LOG.info("SOL_CONNECTED_CLIENT_CASE honey_sync");
+                ticks = 0;
+                phase = 7;
+            }
+            case 7 -> {
+                if (++ticks < 45) return;
+                require(stomach.getEatenFood(new ItemStack(Items.APPLE)) != null
+                        && stomach.DrinkSlot != null && stomach.DrinkSlot.item.is(Items.HONEY_BOTTLE),
+                        "paired timers retain both slots");
+                LOG.info("SOL_CONNECTED_CLIENT_CASE paired_timer_sync");
                 phase = 6;
                 client.getConnection().getConnection().disconnect(Component.literal("SOL fixture complete"));
             }

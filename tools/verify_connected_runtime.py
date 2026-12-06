@@ -1,5 +1,6 @@
 """Run a packaged, connected SOL client/server against the minimal installed provider closure."""
 import os
+from contextlib import contextmanager
 import re
 from pathlib import Path
 import shutil
@@ -14,8 +15,8 @@ from verify_diet_runtime import (instance_paths, inventory, dependency_closure,
                                  find_distribution, fingerprint, free_memory_gib, get_launcher, read_rows)
 
 ROOT = Path(__file__).resolve().parents[1]
-SERVER_CASES = ("joined", "apple", "timer", "rules_reject_repeat", "interrupted", "honey")
-CLIENT_CASES = ("rules_sync", "initial_sync", "rules_reject_repeat", "apple_sync", "interrupted", "honey_sync", "rules_disconnect", "disconnect")
+SERVER_CASES = ("joined", "apple", "timer", "rules_reject_repeat", "interrupted", "honey", "paired_timer")
+CLIENT_CASES = ("rules_sync", "initial_sync", "rules_reject_repeat", "apple_sync", "interrupted", "honey_sync", "paired_timer_sync", "rules_disconnect", "disconnect")
 
 def terminate(proc):
     if proc is not None and proc.poll() is None:
@@ -24,6 +25,29 @@ def terminate(proc):
         else:
             proc.kill()
         proc.wait(timeout=30)
+
+@contextmanager
+def disposable_root():
+    root = Path(tempfile.mkdtemp(prefix="sol-connected-", dir=os.environ.get("RUNNER_TEMP")))
+    try:
+        yield root
+    finally:
+        # Windows can retain a JAR handle briefly after a terminated JVM.
+        # Retry only our own temporary directory; preserve the original failure.
+        failed = sys.exc_info()[0] is not None
+        for attempt in range(6):
+            try:
+                shutil.rmtree(root)
+                break
+            except FileNotFoundError:
+                break
+            except PermissionError:
+                if attempt == 5:
+                    print("SOL_CONNECTED_CLEANUP_BLOCKED", root, flush=True)
+                    if not failed:
+                        raise
+                else:
+                    time.sleep(2)
 
 def require_headroom():
     available = free_memory_gib()
@@ -36,10 +60,10 @@ def main():
     if instance is None:
         raise RuntimeError("Installed pack unavailable on visual runner")
     distribution = find_distribution(Path(sys.argv[1]))
-    selected = dependency_closure(inventory(instance), ())
+    legacy = os.environ.get("SOL_SUITE") == "connected-legacy"
+    selected = dependency_closure(inventory(instance), ("solvalheimtickfix",), replaced={"sol_valheim"}) if legacy else dependency_closure(inventory(instance), ())
     require_headroom()
-    with tempfile.TemporaryDirectory(prefix="sol-connected-", dir=os.environ.get("RUNNER_TEMP")) as directory:
-        root = Path(directory)
+    with disposable_root() as root:
         server_dir, client_dir = root / "server", root / "client"
         mods = server_dir / "mods"
         mods.mkdir(parents=True)
@@ -63,7 +87,10 @@ def main():
             f"server-ip=127.0.0.1\nserver-port={port}\nonline-mode=false\nview-distance=3\n"
             "simulation-distance=3\nlevel-type=minecraft:flat\nlevel-seed=873541\n", encoding="utf-8")
         first = run_phase(root, server_dir, client_dir, mods, port, "initial", SERVER_CASES, CLIENT_CASES,
-                          {"SOL_CONNECTED_RESTART": "false"})
+                          {"SOL_CONNECTED_RESTART": "false", "SOL_CONNECTED_LEGACY": str(legacy).lower()})
+        if legacy:
+            print("SOL_CONNECTED_LEGACY_FIXTURE_PASS", flush=True)
+            return
         matches = re.findall(r"SOL_CONNECTED_PERSIST (\d+) (\d+) (\d+)", first)
         if len(matches) != 1:
             raise RuntimeError("Expected exactly one persistence checkpoint")
@@ -73,7 +100,7 @@ def main():
         run_phase(root, server_dir, client_dir, mods, port, "restart",
                   ("restart_loaded", "restart_blessing", "dimension", "sleep", "death_respawn"),
                   ("restart_sync", "dimension_sync", "sleep_sync", "death_respawn_sync", "rules_disconnect", "disconnect"),
-                  {"SOL_CONNECTED_RESTART": "true", "SOL_SAVED_APPLE": apple,
+                  {"SOL_CONNECTED_RESTART": "true", "SOL_CONNECTED_LEGACY": "false", "SOL_SAVED_APPLE": apple,
                    "SOL_SAVED_DRINK": drink, "SOL_SAVED_DIET": diet})
         print("SOL_CONNECTED_FIXTURE_PASS", flush=True)
 
