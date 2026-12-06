@@ -21,7 +21,7 @@ import vice.sol_valheim.accessors.PlayerEntityMixinDataAccessor;
 final class ConnectedClientRegression {
     private static final Logger LOG = LoggerFactory.getLogger("sol_valheim/connected_client");
     private static final boolean RESTART = "true".equals(System.getenv("SOL_CONNECTED_RESTART"));
-    private int phase, ticks, transitionTicks;
+    private int phase, ticks, transitionTicks, waitingTicks;
 
     private static void require(boolean condition, String message) {
         if (!condition) throw new IllegalStateException("SOL_CONNECTED_CLIENT: " + message);
@@ -51,6 +51,14 @@ final class ConnectedClientRegression {
 
     private void tick(Minecraft client) {
         var player = client.player;
+        if ((phase == 0 || phase == 10) && ++waitingTicks % 100 == 0) {
+            var data = player == null ? null : ((PlayerEntityMixinDataAccessor) player).sol_valheim$getFoodData();
+            LOG.info("SOL_CONNECTED_WAIT ticks={} player={} screen={} slots={} rules={} diet={}",
+                    waitingTicks, player != null,
+                    client.screen == null ? "none" : client.screen.getClass().getSimpleName(),
+                    data == null ? -1 : data.MaxItemSlots, ClientFoodRules.current() != null,
+                    DietConfig.getTooltip("minecraft:apple") == null ? -1 : DietConfig.getTooltip("minecraft:apple").points);
+        }
         if (phase == 11 && ++transitionTicks % 40 == 0) {
             var data = player == null ? null : ((PlayerEntityMixinDataAccessor) player).sol_valheim$getFoodData();
             LOG.info("SOL_CONNECTED_TRANSITION ticks={} world={} screen={} overlay={} slots={} foods={} drink={}",

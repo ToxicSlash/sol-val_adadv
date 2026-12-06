@@ -26,6 +26,8 @@ public final class MultiplayerCompatGuard {
     private static final Logger LOGGER = LoggerFactory.getLogger(MultiplayerCompatGuard.class);
     private static final ResourceLocation HANDSHAKE_CHANNEL = new ResourceLocation(SOLValheim.MOD_ID, "login_compat");
     private static final int PROTOCOL_VERSION = 2;
+    private static final boolean TRACE_SERVER = "true".equals(System.getenv("SOL_CONNECTED_SERVER"));
+    private static final boolean TRACE_CLIENT = "true".equals(System.getenv("SOL_CONNECTED_CLIENT"));
     private static final int MAX_MOD_COUNT = 4096;
     private static final int MAX_MOD_ID_LEN = 128;
     private static final int MAX_MOD_VERSION_LEN = 192;
@@ -60,6 +62,7 @@ public final class MultiplayerCompatGuard {
 
     public static void initServer() {
         ServerLoginNetworking.registerGlobalReceiver(HANDSHAKE_CHANNEL, (server, handler, understood, buf, synchronizer, responseSender) -> {
+            if (TRACE_SERVER) LOGGER.info("SOL_CONNECTED_LOGIN server_response understood={}", understood);
             if (!understood) {
                 server.execute(() -> handler.disconnect(Component.literal("SOL mismatch: client does not support SOL compatibility handshake.")));
                 return;
@@ -100,6 +103,7 @@ public final class MultiplayerCompatGuard {
         });
 
         ServerLoginConnectionEvents.QUERY_START.register((handler, server, sender, synchronizer) -> {
+            if (TRACE_SERVER) LOGGER.info("SOL_CONNECTED_LOGIN server_query");
             var buf = PacketByteBufs.create();
             buf.writeVarInt(PROTOCOL_VERSION);
             sender.sendPacket(HANDSHAKE_CHANNEL, buf);
@@ -108,7 +112,8 @@ public final class MultiplayerCompatGuard {
 
     public static void initClient() {
         ClientLoginNetworking.registerGlobalReceiver(HANDSHAKE_CHANNEL, (client, handler, buf, listenerAdder) -> {
-            buf.readVarInt();
+            int serverProtocol = buf.readVarInt();
+            if (TRACE_CLIENT) LOGGER.info("SOL_CONNECTED_LOGIN client_query protocol={}", serverProtocol);
 
             var response = PacketByteBufs.create();
             response.writeVarInt(PROTOCOL_VERSION);

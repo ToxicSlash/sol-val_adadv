@@ -17,7 +17,6 @@ public class FabricClientInitializer implements ClientModInitializer
     {
         MultiplayerCompatGuard.initClient();
         SOLValheimClient.init();
-        FabricFoodSyncClient.register();
         FoodRulesClientNetworking.register();
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> DietSync.clearClientSession());
         ItemTooltipCallback.EVENT.register(SOLValheim::addTooltip);

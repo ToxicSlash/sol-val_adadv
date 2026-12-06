@@ -104,37 +104,65 @@ def run_phase(root, server_dir, client_dir, mods, port, name, server_cases, clie
                     f"-PsolFixtureMods={mods}", f"-PsolClientDir={client_dir}",
                     f"-PsolServer=127.0.0.1:{port}", "runSolClient", "--no-daemon", "--max-workers=2",
                     "-Dorg.gradle.jvmargs=-Xmx2G"]
-            with client_log.open("wb") as client_out:
-                client = subprocess.Popen(args, cwd=ROOT, env=dict(os.environ, SOL_CONNECTED_CLIENT="true", **extra),
-                    stdout=client_out, stderr=subprocess.STDOUT)
-                deadline = time.monotonic() + 600
-                heartbeat = time.monotonic()
-                offsets = [0, 0]
-                transition_deadline = None
-                while time.monotonic() < deadline:
-                    for i, log in enumerate((server_log, client_log)):
-                        offsets[i], lines = read_rows(log, offsets[i])
-                        for line in lines:
-                            if "SOL_CONNECTED_" in line:
-                                print(line, flush=True)
-                            if "SOL_CONNECTED_CLIENT_CASE restart_sync" in line:
-                                transition_deadline = time.monotonic() + 90
-                            if "SOL_CONNECTED_CLIENT_CASE dimension_sync" in line:
-                                transition_deadline = None;
-                    if transition_deadline is not None and time.monotonic() >= transition_deadline:
-                        raise RuntimeError("dimension transition timed out after restart sync; inspect SOL_CONNECTED_TRANSITION")
-                    if server.poll() is not None:
-                        raise RuntimeError("server exited during connected gameplay")
-                    if client.poll() is not None:
-                        break
-                    if time.monotonic() - heartbeat >= 15:
-                        print("SOL_CONNECTED_HEARTBEAT client gameplay", flush=True)
-                        heartbeat = time.monotonic()
-                    time.sleep(.5)
-                else:
-                    raise RuntimeError("client gameplay timeout")
-                if client.returncode != 0:
-                    raise RuntimeError("production client failed")
+            # Retry only a proven disconnect before any player joins, as in the
+            # shared Cozy production fixture. Never retry a gameplay assertion.
+            for attempt in (1, 2):
+                attempt_log = root / f"client-{name}-{attempt}.log"
+                client_log = attempt_log
+                with attempt_log.open("wb") as client_out:
+                    client = subprocess.Popen(args, cwd=ROOT, env=dict(os.environ, SOL_CONNECTED_CLIENT="true", **extra),
+                        stdout=client_out, stderr=subprocess.STDOUT)
+                    started = time.monotonic()
+                    deadline = started + 300
+                    heartbeat = started
+                    offsets = [offset, 0]
+                    transition_deadline = None
+                    joined = False
+                    disconnected = False
+                    try:
+                        while time.monotonic() < deadline:
+                            for i, log in enumerate((server_log, attempt_log)):
+                                offsets[i], lines = read_rows(log, offsets[i])
+                                for line in lines:
+                                    if "SOL_CONNECTED_" in line:
+                                        print(line, flush=True)
+                                    if i == 0 and ("SOL_CONNECTED_SERVER_CASE joined" in line or
+                                                   "SOL_CONNECTED_SERVER_CASE restart_loaded" in line or
+                                                   "SOLVisual" in line and "logged in with entity id" in line):
+                                        joined = True
+                                    if i == 0 and "name=SOLVisual" in line and "lost connection: Disconnected" in line:
+                                        disconnected = True
+                                    if "SOL_CONNECTED_CLIENT_CASE restart_sync" in line:
+                                        transition_deadline = time.monotonic() + 90
+                                    if "SOL_CONNECTED_CLIENT_CASE dimension_sync" in line:
+                                        transition_deadline = None
+                            if transition_deadline is not None and time.monotonic() >= transition_deadline:
+                                raise RuntimeError("dimension transition timed out after restart sync; inspect SOL_CONNECTED_TRANSITION")
+                            if server.poll() is not None:
+                                raise RuntimeError("server exited during connected gameplay")
+                            if disconnected and not joined:
+                                break
+                            if client.poll() is not None:
+                                break
+                            if time.monotonic() - heartbeat >= 15:
+                                print("SOL_CONNECTED_HEARTBEAT", name, "attempt", attempt, "joined", joined, flush=True)
+                                heartbeat = time.monotonic()
+                            time.sleep(.5)
+                        else:
+                            raise RuntimeError("client gameplay timeout")
+                    finally:
+                        offset = offsets[0]
+                    if disconnected and not joined:
+                        terminate(client)
+                        if attempt == 1:
+                            print("SOL_CONNECTED_RETRY confirmed pre-join disconnect", flush=True)
+                            # Preserve the first attempt's diagnostics in the run log.
+                            print("\n".join(attempt_log.read_text(encoding="utf-8", errors="replace").splitlines()[-35:]), flush=True)
+                            continue
+                        raise RuntimeError("client disconnected before joining twice")
+                    if client.returncode != 0:
+                        raise RuntimeError("production client failed")
+                    break
             # Allow the server to process the client's real disconnect.
             deadline = time.monotonic() + 15
             while time.monotonic() < deadline:

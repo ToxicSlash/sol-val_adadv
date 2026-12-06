@@ -6,11 +6,11 @@ Scope: keep main, live pack/saves, registry IDs, save/config semantics and balan
 
 ## Next batch
 
-Run [47495479410](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/47495479410), 71fb54b: initial phase, clean initial shutdown, persisted food/drink timers and diet points, restored blessing, changed rules/tooltip on reconnect, and server Nether transfer passed. Client did not emit dimension_sync and timed out; reason not established (screen/overlay vs snapshot). This batch makes stomach receive resolve the current player on the Fabric game thread with connection identity guard, coalesces server transition snapshots after vanilla transition packets at end of tick, uses a safe Nether platform instead of spectator transfer, and adds client transition state markers plus 90-second phase timeout. Same food_sync channel and NBT format retained; verify initial phase, restart, both dimension witnesses and clean shutdown. No confirmed diagnosis or claim of fixed dimension sync yet. Remaining: respawn/death/sleep, same-process reconnect, legacy tickfix, creative/cake/purge, bow/shield sync, invalid payloads and old peers.
+Run [47495479410](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/47495479410), 71fb54b: initial phase, clean initial shutdown, persisted food/drink timers and diet points, restored blessing, changed rules/tooltip on reconnect, and server Nether transfer passed. Client dimension witness missing. Run [47504382803](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/47504382803), 3d0e020: compiled, but initial loopback connection disconnected before join; no gameplay witnesses. Native receiver change unproven. Current batch restores previously verified Architectury registration and resolves current client player on game thread with session fencing. Keep end-of-tick transition coalescing and safe landing from 3d0e020. Trace opt-in login/query/wait phases, retry once only for confirmed pre-join disconnect, and bound client phase time. No claim of fixed dimension sync or known cause of pre-join failure. Verify both phases, dimension witnesses and clean exits. Remaining: respawn/death/sleep, same-process reconnect, legacy tickfix, creative/cake/purge, bow/shield sync, invalid payloads and old peers.
 
 ## Evidence
 
-Reviewed source and latest tested source before current batch: 71fb54bcb3447d3b0cc0efb011ef13eea3587b1e (partial failure); latest fully passing 36ac864. Current transition batch is the commit containing this handoff; runtime pending.
+Reviewed source and latest tested source before current batch: 3d0e020dea70ead4f9e3e386d3ffd07beba88951 (compile passed, initial login failed); latest fully passing 36ac864. Current batch is the commit containing this handoff; runtime pending.
 
 | Criterion | Observed result | Evidence |
 | --- | --- | --- |
@@ -20,7 +20,7 @@ Reviewed source and latest tested source before current batch: 71fb54bcb3447d3b0
 | Client overlay and packet bounds | Passed, 10 detached markers and clean shutdown | [47466088259](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/47466088259), 61a59fb; mapping isolation, invalid mapping, codec and UTF-8 bounds |
 | Connected gameplay | Passed both sides and clean exit | [47468991310](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/47468991310): join, apple, five real server ticks, interrupted honey, completion and disconnect |
 | Server food rules | Passed connected conflicting-config and disconnect checks | [47489019247](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/47489019247), 36ac864 |
-| Restart and dimension sync | Partial pass; client dimension witness missing | [47495479410](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/47495479410): restart_loaded, restart_blessing, restart_sync and server dimension; client timeout. Current push addresses ordering and diagnostics; respawn not exercised |
+| Restart and dimension sync | Partial pass; client dimension witness missing | [47495479410](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/47495479410): restart_loaded, restart_blessing, restart_sync and server dimension; client timeout. [47504382803](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/47504382803) failed before joining; current push restores registration and adds bounded pre-join retry; respawn not exercised |
 | Pre-pack and installed pack gate | Not yet ready | Deferred until reduced integration, save lifecycle and performance milestones |
 
 ## Decisions and remaining work
