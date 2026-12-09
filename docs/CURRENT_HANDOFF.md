@@ -6,11 +6,11 @@ Scope: keep main, live pack/saves, registry IDs, save/config semantics and balan
 
 ## Next batch
 
-Run [48223344236](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/48223344236), 499102d: core passed all six stomach and 14 detached-player checks, registry audit (45 rows), clean shutdown and legacy step skipped correctly. Complete connected lifecycle previously passed on 7f7017e (48221760347); changed stomach normalization requires connected recheck. Current batch extends initial phase with actual bow and shield use while active food/drink exist: force distinct server timer snapshots, require client continues use while receiving each snapshot, verify release does not consume food or award diet, persist checkpoint after both cases and acknowledge completion before disconnect. Keep full restart/sleep/death checks. Production changes from 499102d only; this batch modifies fixture and witnesses, no live pack writes. Next verify connected run then two-player HUD/layout evidence, remaining rule bounds, cache and performance work. Legacy provider absent, no duplicate legacy dispatch.
+Run [48226113419](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/48226113419), 68a902f, passed full connected lifecycle plus bow/shield snapshots and release, clean shutdown, legacy skipped. Core 20 cases passed 48223344236. Current batch hardens numeric conversion to saturate int timers/health points rather than wrap, prevents nonfinite config calculations, bounds namespace multiplier products, validates actual JSON number/integer types before remote rule install and verifies cache replacement, invalid-packet atomicity and stale session rejection. Ordinary balance formulas unchanged; extreme/invalid values handled defensively. Core verifies new markers before connected recheck. HUD visual evidence remains next; actual installed legacy provider missing, do not repeat staging. No live pack writes.
 
 ## Evidence
 
-Reviewed source and latest tested source before current batch: 499102dc6274a423d515c34fd25de52162c6bff7 (20 core regression cases passed). Current connected equipment batch is the commit containing this handoff; runtime pending.
+Reviewed source and latest tested source before current batch: 68a902f2b644db332d4318b7f32483854f96bfba (connected passed), 499102d (core passed). Current numeric and rules validation batch is the commit containing this handoff; runtime pending.
 
 | Criterion | Observed result | Evidence |
 | --- | --- | --- |
@@ -23,7 +23,8 @@ Reviewed source and latest tested source before current batch: 499102dc6274a423d
 | Restart and dimension sync | Passed both connected phases | [47601921610](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/47601921610), 108797b |
 | Sleep and death/respawn | Passed complete baseline | [48221760347](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/48221760347): sleep, death, vanilla respawn, diet removal and client sync |
 | Stomach normalization and consumption edge cases | Passed 6 stomach + 14 detached player cases | [48223344236](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/48223344236); connected recheck pending |
-| Bow and shield during food sync | Implemented, unverified | Current connected fixture, actual use and distinct timer snapshot per item |
+| Bow and shield during food sync | Passed connected fixture, both sides | [48226113419](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/48226113419) |
+| Numeric bounds and rule validation | Implemented, unverified | Current core batch; subsequent connected rule recheck |
 | Legacy tickfix | Installed provider absent; comparison blocked | [48215992274](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/48215992274): missing installed Fabric dependency solvalheimtickfix; baseline passed paired timers; verify pinned legacy provider only if needed |
 | Pre-pack and installed pack gate | Not yet ready | Deferred until reduced integration, save lifecycle and performance milestones |
 

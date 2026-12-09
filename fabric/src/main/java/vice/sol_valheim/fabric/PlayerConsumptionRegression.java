@@ -294,6 +294,66 @@ final class PlayerConsumptionRegression {
             require(!edgeStomach.hasActiveFood() && !edgeDiet.hasAny()
                     && !edge.hasEffect(DietEffects.primary(DietCategory.COMBAT)), "purge clears stomach, diet and blessing");
             LOG.info("SOL_PLAYER_CASE_PASS purge_blessing");
+            var common = SOLValheim.Config.common;
+            int oldMin = common.minimumFoodDurationSeconds;
+            int oldDefault = common.defaultTimer;
+            try {
+                var huge = new ModConfig.Common.FoodConfig();
+                huge.nutrition = Integer.MAX_VALUE;
+                huge.healthMultiplier = Float.MAX_VALUE;
+                huge.durationMultiplier = Float.MAX_VALUE;
+                huge.reEatMinimumSeconds = Integer.MAX_VALUE;
+                common.minimumFoodDurationSeconds = Integer.MAX_VALUE;
+                common.defaultTimer = Integer.MAX_VALUE;
+                require(huge.getTime() == Integer.MAX_VALUE && huge.getHearts() == Integer.MAX_VALUE
+                        && huge.getReEatMinimumTicks() == Integer.MAX_VALUE
+                        && huge.getReEatThresholdTicks() == Integer.MAX_VALUE,
+                        "large configured values saturate instead of wrapping");
+                require(ModConfig.secondsToTicks(-1) == 0 && ModConfig.secondsToTicks(60) == 1200,
+                        "ordinary and negative tick conversion");
+                huge.healthRegenModifier = Float.NaN;
+                require(Float.isFinite(huge.getHealthRegen()), "nonfinite regen cannot propagate");
+            } finally {
+                common.minimumFoodDurationSeconds = oldMin;
+                common.defaultTimer = oldDefault;
+            }
+            LOG.info("SOL_PLAYER_CASE_PASS food_numeric_bounds");
+            var localRule = ModConfig.getFoodConfig(new ItemStack(Items.APPLE));
+            var json = com.google.gson.JsonParser.parseString(vice.sol_valheim.ClientFoodRules.encode()).getAsJsonObject();
+            var remoteOverride = new com.google.gson.JsonObject();
+            remoteOverride.addProperty("id", "minecraft:apple");
+            remoteOverride.addProperty("nutrition", 42);
+            var overrides = new com.google.gson.JsonArray();
+            overrides.add(remoteOverride);
+            json.add("foodOverrides", overrides);
+            long session = vice.sol_valheim.ClientFoodRules.generation();
+            try {
+                require(vice.sol_valheim.ClientFoodRules.install(session, json.toString()), "valid rules accepted");
+                var first = ModConfig.getClientFoodConfig(new ItemStack(Items.APPLE));
+                require(first.nutrition == 42 && ModConfig.getFoodConfig(new ItemStack(Items.APPLE)) == localRule,
+                        "remote rules and cache do not alter local food config");
+                for (String invalid : new String[]{"1.5", "2147483648", "\"12\"", "null"}) {
+                    var bad = json.deepCopy();
+                    bad.add("defaultTimer", com.google.gson.JsonParser.parseString(invalid));
+                    require(!vice.sol_valheim.ClientFoodRules.install(session, bad.toString())
+                            && ModConfig.getClientFoodConfig(new ItemStack(Items.APPLE)) == first,
+                            "invalid integer leaves last good cache intact: " + invalid);
+                }
+                var bad = json.deepCopy();
+                bad.getAsJsonArray("foodOverrides").get(0).getAsJsonObject().addProperty("nutrition", 2.5);
+                require(!vice.sol_valheim.ClientFoodRules.install(session, bad.toString()), "fractional nested integer rejected");
+                remoteOverride.addProperty("nutrition", 43);
+                require(vice.sol_valheim.ClientFoodRules.install(session, json.toString())
+                        && ModConfig.getClientFoodConfig(new ItemStack(Items.APPLE)).nutrition == 43
+                        && ModConfig.getClientFoodConfig(new ItemStack(Items.APPLE)) != first,
+                        "remote replacement invalidates derived cache");
+            } finally {
+                vice.sol_valheim.ClientFoodRules.clear();
+            }
+            require(!vice.sol_valheim.ClientFoodRules.install(session, json.toString())
+                    && ModConfig.getClientFoodConfig(new ItemStack(Items.APPLE)) == localRule,
+                    "stale session cannot reinstall remote rules");
+            LOG.info("SOL_PLAYER_CASE_PASS food_rules_validation");
             LOG.info("SOL_PLAYER_REGRESSION_PASS");
         } finally {
             SOLValheim.Config.common.maxSlots = slots;

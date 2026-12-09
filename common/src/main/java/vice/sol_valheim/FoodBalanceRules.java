@@ -25,11 +25,16 @@ public final class FoodBalanceRules {
                 continue;
 
             config.nutrition = Math.max(1, Math.round(config.nutrition * safeMultiplier(rule.nutritionMultiplier)));
-            config.saturationModifier = Math.max(0.01f, config.saturationModifier * safeMultiplier(rule.saturationMultiplier));
-            config.healthRegenModifier = Math.max(0f, config.healthRegenModifier * safeMultiplier(rule.healthRegenMultiplier));
-            config.healthMultiplier = Math.max(0f, config.healthMultiplier * safeMultiplier(rule.healthMultiplier));
-            config.durationMultiplier = Math.max(0.01f, config.durationMultiplier * safeMultiplier(rule.durationMultiplier));
+            config.saturationModifier = Math.max(0.01f, safeProduct(config.saturationModifier, rule.saturationMultiplier));
+            config.healthRegenModifier = Math.max(0f, safeProduct(config.healthRegenModifier, rule.healthRegenMultiplier));
+            config.healthMultiplier = Math.max(0f, safeProduct(config.healthMultiplier, rule.healthMultiplier));
+            config.durationMultiplier = Math.max(0.01f, safeProduct(config.durationMultiplier, rule.durationMultiplier));
         }
+    }
+
+    private static float safeProduct(float value, float multiplier) {
+        if (!Float.isFinite(value)) value = 1f;
+        return (float) Math.min(Float.MAX_VALUE, (double) value * safeMultiplier(multiplier));
     }
 
     private static float safeMultiplier(float value) {

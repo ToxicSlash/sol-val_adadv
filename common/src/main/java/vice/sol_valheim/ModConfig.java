@@ -69,7 +69,7 @@ public class ModConfig extends PartitioningSerializer.GlobalData {
         if (cached != null)
             return cached;
 
-        Common.FoodConfig existing = common.foodConfigs.get(registry);
+        Common.FoodConfig existing = common.foodConfigs == null ? null : common.foodConfigs.get(registry);
         Common.FoodConfig result = existing != null ? new Common.FoodConfig(existing) : generateFoodConfig(stack, registry, isDrink);
         if (result == null)
             return null;
@@ -156,6 +156,23 @@ public class ModConfig extends PartitioningSerializer.GlobalData {
                 config.reEatMinimumSeconds = override.reEatMinimumSeconds;
             return;
         }
+    }
+
+    /** Saturate instead of wrapping when a configured duration exceeds int ticks. */
+    public static int secondsToTicks(int seconds) {
+        return (int) Math.min(Integer.MAX_VALUE, Math.max(0L, (long) seconds) * 20L);
+    }
+
+    private static int boundedRound(double value, int minimum) {
+        if (Double.isNaN(value) || value <= minimum)
+            return minimum;
+        if (value >= Integer.MAX_VALUE)
+            return Integer.MAX_VALUE;
+        return Math.max(minimum, (int) Math.round(value));
+    }
+
+    private static float finiteOr(float value, float fallback) {
+        return Float.isFinite(value) ? value : fallback;
     }
 
     @ConfigEntry.Category("common")
@@ -323,35 +340,40 @@ public class ModConfig extends PartitioningSerializer.GlobalData {
                 this.durationMultiplier = other.durationMultiplier;
                 this.reEatPercentage = other.reEatPercentage;
                 this.reEatMinimumSeconds = other.reEatMinimumSeconds;
-                this.extraEffects = new ArrayList<>(other.extraEffects);
+                this.extraEffects = new ArrayList<>();
+                if (other.extraEffects != null)
+                    for (var effect : other.extraEffects)
+                        if (effect != null) this.extraEffects.add(effect);
             }
 
             public int getTime() {
                 var common = common();
-                double multiplier = Math.max(0.01, common.foodDurationMultiplier) * Math.max(0.01, durationMultiplier);
-                int time = (int) Math.round(common.defaultTimer * 20.0 * saturationModifier * nutrition * multiplier);
-                int minimum = Math.max(1, common.minimumFoodDurationSeconds) * 20;
-                return Math.max(time, minimum);
+                double multiplier = Math.max(0.01, finiteOr(common.foodDurationMultiplier, 1f))
+                        * Math.max(0.01, finiteOr(durationMultiplier, 1f));
+                int minimum = secondsToTicks(Math.max(1, common.minimumFoodDurationSeconds));
+                return boundedRound(common.defaultTimer * 20.0 * finiteOr(saturationModifier, 1f)
+                        * nutrition * multiplier, minimum);
             }
 
             public int getHearts() {
                 var common = common();
-                double value = nutrition * Math.max(0.0, common.foodHealthMultiplier) * Math.max(0.0, healthMultiplier);
-                return Math.max((int) Math.round(value), 2);
+                double value = nutrition * Math.max(0.0, finiteOr(common.foodHealthMultiplier, 1f))
+                        * Math.max(0.0, finiteOr(healthMultiplier, 1f));
+                return boundedRound(value, 2);
             }
 
             public float getHealthRegen() {
-                return Mth.clamp(nutrition * 0.10f * healthRegenModifier, 0.25f, 2f);
+                return Mth.clamp(nutrition * 0.10f * finiteOr(healthRegenModifier, 1f), 0.25f, 2f);
             }
 
             public float getReEatPercentage() {
                 float configured = reEatPercentage >= 0f ? reEatPercentage : common().eatAgainPercentage;
-                return Mth.clamp(configured, 0f, 1f);
+                return Mth.clamp(finiteOr(configured, 0.2f), 0f, 1f);
             }
 
             public int getReEatMinimumTicks() {
                 int seconds = reEatMinimumSeconds >= 0 ? reEatMinimumSeconds : common().reEatMinimumSeconds;
-                return Math.max(0, seconds) * 20;
+                return secondsToTicks(seconds);
             }
 
             public int getReEatThresholdTicks() {

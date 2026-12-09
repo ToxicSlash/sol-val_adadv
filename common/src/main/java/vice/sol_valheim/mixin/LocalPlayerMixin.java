@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import vice.sol_valheim.ClientFoodRules;
+import vice.sol_valheim.ModConfig;
 import vice.sol_valheim.accessors.PlayerEntityMixinDataAccessor;
 
 @Mixin(LocalPlayer.class)
@@ -21,7 +22,7 @@ public class LocalPlayerMixin
         var solPlayer = (PlayerEntityMixinDataAccessor) this;
         var mayFly = ((LocalPlayer) (Object) this).getAbilities().mayfly;
 
-        if (mayFly || ClientFoodRules.effectiveCommon().respawnGracePeriod < 0 || ((LocalPlayer) (Object) this).tickCount < ClientFoodRules.effectiveCommon().respawnGracePeriod * 20)
+        if (mayFly || ClientFoodRules.effectiveCommon().respawnGracePeriod < 0 || ((LocalPlayer) (Object) this).tickCount < ModConfig.secondsToTicks(ClientFoodRules.effectiveCommon().respawnGracePeriod))
         {
             return true;
         }
@@ -42,7 +43,7 @@ public class LocalPlayerMixin
         var solPlayer = (PlayerEntityMixinDataAccessor) this;
         var mayFly = ((LocalPlayer) (Object) this).getAbilities().mayfly;
 
-        if (mayFly || ClientFoodRules.effectiveCommon().respawnGracePeriod < 0 || ((LocalPlayer) (Object) this).tickCount < ClientFoodRules.effectiveCommon().respawnGracePeriod * 20)
+        if (mayFly || ClientFoodRules.effectiveCommon().respawnGracePeriod < 0 || ((LocalPlayer) (Object) this).tickCount < ModConfig.secondsToTicks(ClientFoodRules.effectiveCommon().respawnGracePeriod))
         {
             cir.setReturnValue(true);
             cir.cancel();

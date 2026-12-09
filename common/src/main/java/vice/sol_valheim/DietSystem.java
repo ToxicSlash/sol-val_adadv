@@ -192,12 +192,12 @@ public final class DietSystem {
 
     private static int postEatDelayTicks() {
         var cfg = SOLValheim.Config.common.dietSystem;
-        return Math.max(0, cfg.postEatDecayDelaySeconds) * 20;
+        return ModConfig.secondsToTicks(cfg.postEatDecayDelaySeconds);
     }
 
     private static int nextDecayTicks(int points) {
         int seconds = points <= 1 ? DietConfig.baseSecondsAtOnePoint() : DietConfig.secondsPerPoint();
-        return Math.max(1, seconds) * 20;
+        return ModConfig.secondsToTicks(Math.max(1, seconds));
     }
 
     private static void refreshEffectDurations(ServerPlayer player, DietData data) {
