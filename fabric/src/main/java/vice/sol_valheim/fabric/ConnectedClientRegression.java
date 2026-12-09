@@ -4,6 +4,10 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.CameraType;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -26,6 +30,7 @@ final class ConnectedClientRegression {
     private int phase, ticks, transitionTicks, waitingTicks;
     private net.minecraft.client.player.LocalPlayer beforeDeath;
     private int deathScreenTicks;
+    private int hudSlots = 2, hudTicks;
 
     private static void require(boolean condition, String message) {
         if (!condition) throw new IllegalStateException("SOL_CONNECTED_CLIENT: " + message);
@@ -54,6 +59,63 @@ final class ConnectedClientRegression {
             client.stop();
         });
         ClientTickEvents.END_CLIENT_TICK.register(probe::tick);
+    }
+
+    private void configureHud(Minecraft client) {
+        var config = SOLValheim.Config.client;
+        config.useLargeIcons = hudSlots != 3;
+        config.foodHudScale = hudSlots == 4 ? 0.75f : hudSlots == 5 ? 1.25f : 1f;
+        config.foodHudRightAligned = hudSlots == 2 || hudSlots == 5;
+        config.foodHudSpacing = 1;
+        config.foodHudXOffset = config.foodHudRightAligned ? 0 : -80;
+        config.foodHudYOffset = 0;
+        config.foodHudShowReEatIndicator = true;
+        config.foodHudHighlightReplacement = false;
+        client.options.hideGui = false;
+        client.options.setCameraType(hudSlots == 5 ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
+        client.options.guiScale().set(hudSlots == 3 ? 1 : 2);
+        client.resizeDisplay();
+    }
+
+    private void captureHud(Minecraft client) {
+        var config = SOLValheim.Config.client;
+        var window = client.getWindow();
+        int size = config.useLargeIcons ? 14 : 9;
+        int height = config.useLargeIcons ? -6 : 0;
+        int anchorX = window.getGuiScaledWidth() / 2 + 91 + config.foodHudXOffset;
+        int anchorY = window.getGuiScaledHeight() - 39 + config.foodHudYOffset;
+        String output = System.getenv("SOL_HUD_EVIDENCE");
+        Path dir = output == null ? client.gameDirectory.toPath().resolve("sol-hud-evidence") : Path.of(output);
+        try {
+            Files.createDirectories(dir);
+            try (var image = Screenshot.takeScreenshot(client.getMainRenderTarget())) {
+                Path file = dir.resolve("sol-hud-" + hudSlots + "-plus-drink.png");
+                image.writeToFile(file);
+                double sx = (double) image.getWidth() / window.getGuiScaledWidth();
+                double sy = (double) image.getHeight() / window.getGuiScaledHeight();
+                for (int slot = 1; slot <= hudSlots + 1; slot++) {
+                    int step = size + config.foodHudSpacing;
+                    int start = config.foodHudRightAligned ? -step * slot + config.foodHudSpacing : step * (slot - 1);
+                    int left = (int) Math.floor((anchorX + config.foodHudScale * (start - 1)) * sx);
+                    int right = (int) Math.ceil((anchorX + config.foodHudScale * (start + size + 1)) * sx);
+                    int top = (int) Math.floor((anchorY + config.foodHudScale * (height - 1)) * sy);
+                    int bottom = (int) Math.ceil((anchorY + config.foodHudScale * (height + size + 1)) * sy);
+                    require(left >= 0 && top >= 0 && right <= image.getWidth() && bottom <= image.getHeight(),
+                            "HUD slot within framebuffer: " + slot);
+                    int green = 0;
+                    for (int y = top; y < bottom; y++)
+                        for (int x = left; x < right; x++)
+                            if ((image.getPixelRGBA(x, y) & 0xFFFFFF) == 0x5ADC46) green++;
+                    require(green >= 6, "visible green refresh border for HUD slot " + slot + ": " + green);
+                    LOG.info("SOL_CONNECTED_HUD_PIXELS slots={} slot={} green={}", hudSlots, slot, green);
+                }
+                LOG.info("SOL_CONNECTED_HUD_CAPTURE {} {}x{} gui={} large={} right={} scale={}",
+                        file.getFileName(), image.getWidth(), image.getHeight(), window.getGuiScale(),
+                        config.useLargeIcons, config.foodHudRightAligned, config.foodHudScale);
+            }
+        } catch (java.io.IOException error) {
+            throw new IllegalStateException("SOL HUD capture failed", error);
+        }
     }
 
     private void tick(Minecraft client) {
@@ -273,8 +335,33 @@ final class ConnectedClientRegression {
                 require(ModConfig.getClientFoodConfig(new ItemStack(Items.APPLE)).getReEatPercentage() == 0.10f,
                         "respawn retains server food rules");
                 LOG.info("SOL_CONNECTED_CLIENT_CASE death_respawn_sync");
+                player.getInventory().selected = 5;
+                phase = 22;
+            }
+            case 22 -> {
+                if (stomach.MaxItemSlots != hudSlots || stomach.ItemEntries.size() != hudSlots
+                        || stomach.DrinkSlot == null) {
+                    hudTicks = 0;
+                    return;
+                }
+                if (hudTicks == 0) configureHud(client);
+                // Wait for subsequent frames, after GUI-scale resize and
+                // overlays have settled, not the frame before the snapshot.
+                if (++hudTicks < 20) return;
+                require(stomach.ItemEntries.stream().allMatch(entry -> entry.canEatEarly())
+                        && stomach.DrinkSlot.canEatEarly(), "all HUD fixture slots ready");
+                captureHud(client);
+                LOG.info("SOL_CONNECTED_CLIENT_CASE hud_{}", hudSlots);
+                player.getInventory().selected = hudSlots == 5 ? 0 : hudSlots + 4;
+                hudTicks = 0;
+                if (hudSlots == 5) phase = 23;
+                else hudSlots++;
+            }
+            case 23 -> {
+                if (!player.getMainHandItem().is(Items.STICK)
+                        || stomach.MaxItemSlots != 2 || stomach.hasActiveFood()) return;
                 phase = 6;
-                client.getConnection().getConnection().disconnect(Component.literal("SOL restart fixture complete"));
+                client.getConnection().getConnection().disconnect(Component.literal("SOL restart and HUD fixture complete"));
             }
             default -> throw new IllegalStateException("unknown client phase " + phase);
         }

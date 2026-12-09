@@ -97,6 +97,7 @@ jobs:
         if: env.SOL_SUITE == 'connected' || env.SOL_SUITE == 'connected-all'
         env:
           SOL_FIXTURE_MODE: connected
+          SOL_HUD_EVIDENCE: ${{ runner.temp }}/sol-hud-${{ github.run_id }}-${{ github.run_attempt }}
         run: |
           "%PYTHON_EXE%" tools/verify_connected_runtime.py fabric/build/libs
       - name: Verify installed legacy tickfix against same build
@@ -105,3 +106,15 @@ jobs:
           SOL_FIXTURE_MODE: connected-legacy
         run: |
           "%PYTHON_EXE%" tools/verify_connected_runtime.py fabric/build/libs
+      - name: Retain disposable HUD framebuffer evidence
+        if: ${{ always() && (env.SOL_SUITE == 'connected' || env.SOL_SUITE == 'connected-all') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: sol-hud-framebuffers-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/sol-hud-${{ github.run_id }}-${{ github.run_attempt }}/*.png
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Clean scoped HUD evidence directory after upload
+        if: ${{ always() && (env.SOL_SUITE == 'connected' || env.SOL_SUITE == 'connected-all') }}
+        run: |
+          if exist "${{ runner.temp }}\sol-hud-${{ github.run_id }}-${{ github.run_attempt }}" rmdir /s /q "${{ runner.temp }}\sol-hud-${{ github.run_id }}-${{ github.run_attempt }}"

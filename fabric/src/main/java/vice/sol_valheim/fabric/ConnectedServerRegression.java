@@ -35,6 +35,7 @@ final class ConnectedServerRegression {
     private int phase, ticks, initialTimer;
     private long initialSequence, sleepStartDay, sleepStartGame;
     private int sleepStartApple, drinkStartTimer;
+    private int hudSlots;
     private ServerPlayer deadPlayer;
     private boolean interruptedUseStarted;
 
@@ -107,6 +108,29 @@ final class ConnectedServerRegression {
         // real offline time and server restart must not advance these timers.
         require(restored > 0 && restored <= saved && saved - restored <= 100,
                 key + " persisted timer mismatch: " + restored + " versus " + saved);
+    }
+
+    private void seedHud(ValheimFoodData stomach) {
+        SOLValheim.Config.common.maxSlots = hudSlots;
+        stomach.clear();
+        var foods = new net.minecraft.world.item.Item[]{Items.APPLE, Items.BREAD, Items.CARROT,
+                Items.BAKED_POTATO, Items.COOKED_BEEF};
+        for (int i = 0; i < hudSlots; i++)
+            stomach.eatItem(new ItemStack(foods[i]));
+        stomach.eatItem(new ItemStack(Items.HONEY_BOTTLE));
+        require(stomach.MaxItemSlots == hudSlots && stomach.ItemEntries.size() == hudSlots
+                && stomach.DrinkSlot != null, "seed exact HUD capacity plus drink");
+        // All slots are ready to refresh: the opaque green borders provide
+        // a distinct per-slot framebuffer witness, independent of terrain.
+        for (var entry : stomach.ItemEntries) {
+            require(entry.getReEatThresholdTicks() >= 400, "fixture refresh threshold");
+            entry.ticksLeft = 400;
+        }
+        require(stomach.DrinkSlot.getReEatThresholdTicks() >= 400, "fixture drink threshold");
+        stomach.DrinkSlot.ticksLeft = 400;
+        FoodRulesNetworking.send(player);
+        SOLValheim.syncFoodData(player, stomach);
+        LOG.info("SOL_CONNECTED_HUD_SEEDED slots={}", hudSlots);
     }
 
     private void tick() {
@@ -322,7 +346,35 @@ final class ConnectedServerRegression {
                         "real respawn clears food and diet");
                 require(!player.hasEffect(DietEffects.primary(DietCategory.COMBAT)), "death removes blessing");
                 LOG.info("SOL_CONNECTED_SERVER_CASE death_respawn");
-                phase = 4;
+                phase = 23;
+            }
+            case 23 -> {
+                // Do not seed the HUD until the client has observed the
+                // authoritative empty respawn snapshot.
+                if (player.getInventory().selected != 5) return;
+                hudSlots = 2;
+                seedHud(stomach);
+                phase = 24;
+            }
+            case 24 -> {
+                int acknowledgement = hudSlots == 5 ? 0 : hudSlots + 4;
+                if (player.getInventory().selected != acknowledgement) return;
+                require(stomach.ItemEntries.size() == hudSlots && stomach.DrinkSlot != null,
+                        "HUD case retains server-authored slots");
+                LOG.info("SOL_CONNECTED_SERVER_CASE hud_{}", hudSlots);
+                if (hudSlots == 5) {
+                    // Restore baseline capacity and clear only fixture food.
+                    SOLValheim.Config.common.maxSlots = 2;
+                    stomach.clear();
+                    stomach.MaxItemSlots = 2;
+                    FoodRulesNetworking.send(player);
+                    SOLValheim.syncFoodData(player, stomach);
+                    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
+                    phase = 4;
+                } else {
+                    hudSlots++;
+                    seedHud(stomach);
+                }
             }
             default -> throw new IllegalStateException("unknown server phase " + phase);
         }

@@ -98,10 +98,19 @@ def main():
         (config / "diets.json").write_text('{"foods":[{"id":"minecraft:apple","diet":"combat","points":9}]}', encoding="utf-8")
         require_headroom()
         run_phase(root, server_dir, client_dir, mods, port, "restart",
-                  ("restart_loaded", "restart_blessing", "dimension", "sleep", "death_respawn"),
-                  ("restart_sync", "dimension_sync", "sleep_sync", "death_respawn_sync", "rules_disconnect", "disconnect"),
+                  ("restart_loaded", "restart_blessing", "dimension", "sleep", "death_respawn", "hud_2", "hud_3", "hud_4", "hud_5"),
+                  ("restart_sync", "dimension_sync", "sleep_sync", "death_respawn_sync", "hud_2", "hud_3", "hud_4", "hud_5", "rules_disconnect", "disconnect"),
                   {"SOL_CONNECTED_RESTART": "true", "SOL_CONNECTED_LEGACY": "false", "SOL_SAVED_APPLE": apple,
                    "SOL_SAVED_DRINK": drink, "SOL_SAVED_DIET": diet})
+        evidence = Path(os.environ.get("SOL_HUD_EVIDENCE", str(client_dir / "sol-hud-evidence")))
+        for slots in range(2, 6):
+            file = evidence / f"sol-hud-{slots}-plus-drink.png"
+            if not file.is_file() or file.stat().st_size < 1024:
+                raise RuntimeError(f"Missing HUD framebuffer evidence: {file.name}")
+            with file.open("rb") as png:
+                if png.read(8) != b"\x89PNG\r\n\x1a\n":
+                    raise RuntimeError(f"Invalid HUD framebuffer PNG: {file.name}")
+            print("SOL_CONNECTED_HUD_FILE", file.name, fingerprint(file).hex(), flush=True)
         print("SOL_CONNECTED_FIXTURE_PASS", flush=True)
 
 def run_phase(root, server_dir, client_dir, mods, port, name, server_cases, client_cases, extra):
