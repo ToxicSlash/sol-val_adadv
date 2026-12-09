@@ -77,7 +77,10 @@ final class ConnectedClientRegression {
         }
         if (phase >= 11 && phase <= 15 && transitionTicks > 1800)
             throw new IllegalStateException("SOL_CONNECTED_CLIENT: lifecycle phase did not complete in 1800 client ticks");
-        if (phase == 14 && player != null && player.isDeadOrDying()) {
+        if (phase == 14) {
+            // The server must first receive our hotbar acknowledgement and
+            // then deliver the death packet. Waiting alive is a valid state.
+            if (player == null || !player.isDeadOrDying()) return;
             // Use the normal death screen's sequence, not an early respawn
             // while the client is still processing the death packet.
             if (beforeDeath == null) {
@@ -89,6 +92,7 @@ final class ConnectedClientRegression {
             if (++deathScreenTicks < 20) return;
             LOG.info("SOL_CONNECTED_RESPAWN_REQUEST");
             phase = 15;
+            ticks = 0;
             transitionTicks = 0;
             player.respawn();
             client.setScreen(null);
@@ -223,14 +227,20 @@ final class ConnectedClientRegression {
             }
             case 15 -> {
                 if (player == beforeDeath || player.isDeadOrDying() || stomach.MaxItemSlots != 2
-                        || stomach.hasActiveFood()) return;
+                        || stomach.hasActiveFood()) {
+                    ticks = 0;
+                    return;
+                }
+                // Allow the server's end-of-tick respawn assertion and
+                // transition snapshot to complete before disconnecting.
+                if (++ticks < 5) return;
                 require(ModConfig.getClientFoodConfig(new ItemStack(Items.APPLE)).getReEatPercentage() == 0.10f,
                         "respawn retains server food rules");
                 LOG.info("SOL_CONNECTED_CLIENT_CASE death_respawn_sync");
                 phase = 6;
                 client.getConnection().getConnection().disconnect(Component.literal("SOL restart fixture complete"));
             }
-            default -> throw new IllegalStateException("unknown phase");
+            default -> throw new IllegalStateException("unknown client phase " + phase);
         }
     }
 }

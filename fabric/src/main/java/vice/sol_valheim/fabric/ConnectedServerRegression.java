@@ -265,6 +265,9 @@ final class ConnectedServerRegression {
                 if (player.getInventory().selected != 4) return;
                 require(apple != null && stomach.DrinkSlot == null, "sleep state before death");
                 require(!player.isDeadOrDying(), "player alive before death");
+                require(((DietDataAccessor) player).sol_valheim$getDietData().hasAny()
+                        && player.hasEffect(DietEffects.primary(DietCategory.COMBAT)),
+                        "death case starts with active diet points and blessing");
                 deadPlayer = player;
                 phase = 15;
                 LOG.info("SOL_CONNECTED_DEATH_TRIGGER health={} position={}", player.getHealth(), player.position());
@@ -280,7 +283,7 @@ final class ConnectedServerRegression {
                 LOG.info("SOL_CONNECTED_SERVER_CASE death_respawn");
                 phase = 4;
             }
-            default -> throw new IllegalStateException("unknown phase");
+            default -> throw new IllegalStateException("unknown server phase " + phase);
         }
     }
 }
