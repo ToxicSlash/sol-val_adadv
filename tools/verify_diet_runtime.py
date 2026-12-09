@@ -190,7 +190,7 @@ def run_fixture(distribution, selected, suite):
             raise RuntimeError(f"SOL_FIXTURE_BLOCKED: only {available:.1f} GiB free; need 7 GiB for 3 GiB heap and headroom")
         print("SOL_FIXTURE_START available_GiB=", available, flush=True)
         with log.open("wb") as output:
-            proc = subprocess.Popen(["java", "-Xmx3G", *(["-Dsol_valheim.playerRegression=true"] if suite == "core" else ["-Dsol_valheim.stomachRegression=true"] if suite == "stomach" else []), "-jar", "launch.jar", "nogui"], cwd=root,
+            proc = subprocess.Popen(["java", "-Xmx3G", *(["-Dsol_valheim.playerRegression=true", "-Dsol_valheim.stomachRegression=true"] if suite == "core" else ["-Dsol_valheim.stomachRegression=true"] if suite == "stomach" else []), "-jar", "launch.jar", "nogui"], cwd=root,
                                     stdin=subprocess.PIPE, stdout=output, stderr=subprocess.STDOUT)
             offset, ready, sent, summary, errors = 0, False, False, None, []
             rows, missing = {}, set()
@@ -237,14 +237,14 @@ def run_fixture(distribution, selected, suite):
                     raise RuntimeError("Incomplete runtime report or item inspection errors: " + str(errors))
                 if suite == "core":
                     content = log.read_text(encoding="utf-8", errors="replace")
-                    for marker in ("eat_and_reject", "untracked_use_gate", "interrupted_drink", "drink_completion", "purge", "nested_edible_drink_once", "prelogin_diet_restore", "server_player_tick_ownership", "diet_overlay_isolation", "diet_payload_bounds"):
+                    for marker in ("eat_and_reject", "untracked_use_gate", "interrupted_drink", "drink_completion", "purge", "nested_edible_drink_once", "prelogin_diet_restore", "server_player_tick_ownership", "diet_overlay_isolation", "diet_payload_bounds", "eligible_refresh", "creative_consumption", "cake_gate", "purge_blessing"):
                         if "SOL_PLAYER_CASE_PASS " + marker not in content:
                             raise RuntimeError("Missing core regression witness: " + marker)
                     if "SOL_PLAYER_REGRESSION_PASS" not in content:
                         raise RuntimeError("Core regression did not complete")
-                if suite == "stomach":
+                if suite in ("stomach", "core"):
                     content = log.read_text(encoding="utf-8", errors="replace")
-                    for marker in ("capacity_and_drink", "snapshot_copy_and_tick", "expiry_and_elapsed", "legacy_and_clear"):
+                    for marker in ("capacity_and_drink", "snapshot_copy_and_tick", "expiry_and_elapsed", "legacy_and_clear", "malformed_and_capacity", "live_capacity_reduction"):
                         if "SOL_STOMACH_CASE_PASS " + marker not in content:
                             raise RuntimeError("Missing stomach regression witness: " + marker)
                     if "SOL_STOMACH_REGRESSION_PASS" not in content:

@@ -181,7 +181,7 @@ public class ValheimFoodData
         var iterator = ItemEntries.iterator();
         while (iterator.hasNext()) {
             var item = iterator.next();
-            if (!sol_valheim$isValidFoodEntry(item)) {
+            if (!sol_valheim$isValidFoodEntry(item) || item.item.getUseAnimation() == UseAnim.DRINK) {
                 iterator.remove();
                 changed = true;
                 continue;
@@ -197,7 +197,7 @@ public class ValheimFoodData
         }
 
         if (DrinkSlot != null) {
-            if (!sol_valheim$isValidFoodEntry(DrinkSlot)) {
+            if (!sol_valheim$isValidFoodEntry(DrinkSlot) || DrinkSlot.item.getUseAnimation() != UseAnim.DRINK) {
                 DrinkSlot = null;
                 changed = true;
             } else {
@@ -209,6 +209,10 @@ public class ValheimFoodData
                     DrinkSlot.ticksLeft = (int) Math.min(Integer.MAX_VALUE, left);
                 }
             }
+        }
+        if (ItemEntries.size() > MaxItemSlots) {
+            sol_valheim$trimToCapacity();
+            changed = true;
         }
         return changed;
     }
@@ -321,10 +325,16 @@ public class ValheimFoodData
             int ticks = tag.getInt("ticks" + count);
             var eaten = new EatenFoodItem(stack, ticks);
             eaten.clientSnapshot = serverSnapshot;
-            if (ticks > 0 && instance.sol_valheim$isValidFoodEntry(eaten))
+            if (ticks <= 0 || !instance.sol_valheim$isValidFoodEntry(eaten)
+                    || stack.getUseAnimation() == UseAnim.DRINK)
+                continue;
+            var existing = instance.getEatenFood(stack);
+            if (existing == null)
                 instance.ItemEntries.add(eaten);
+            else if (ticks > existing.ticksLeft)
+                existing.ticksLeft = ticks;
         }
-        instance.sol_valheim$sortEntries();
+        instance.sol_valheim$trimToCapacity();
 
         String drink = tag.getString("drink");
         int drinkTicks = tag.getInt("drinkticks");
@@ -334,7 +344,7 @@ public class ValheimFoodData
                     ? "drinkData"
                     : (tag.contains("drinkData" + size) ? "drinkData" + size : null);
             ItemStack stack = sol_valheim$readStack(drink, tag, drinkDataKey);
-            if (stack != null) {
+            if (stack != null && stack.getUseAnimation() == UseAnim.DRINK) {
                 var eaten = new EatenFoodItem(stack, drinkTicks);
                 eaten.clientSnapshot = serverSnapshot;
                 if (instance.sol_valheim$isValidFoodEntry(eaten))
@@ -369,6 +379,14 @@ public class ValheimFoodData
         ItemEntries.sort(Comparator.comparingInt(a -> a.ticksLeft));
     }
 
+    /** Stable order; preserve the longest remaining distinct meals on capacity reduction. */
+    private void sol_valheim$trimToCapacity() {
+        sol_valheim$sortEntries();
+        int excess = ItemEntries.size() - MaxItemSlots;
+        if (excess > 0)
+            ItemEntries.subList(0, excess).clear();
+    }
+
     private void sol_valheim$sanitizeMaxSlots() {
         if (!serverSnapshot)
             MaxItemSlots = sol_valheim$configuredMaxSlots();
@@ -385,6 +403,7 @@ public class ValheimFoodData
                 && entry.item != null
                 && !entry.item.isEmpty()
                 && !entry.item.is(Items.AIR)
+                && !entry.item.is(Items.ROTTEN_FLESH)
                 && resolveFood(entry.item) != null;
     }
 

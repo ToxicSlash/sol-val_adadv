@@ -11,6 +11,12 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CakeBlock;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -233,6 +239,61 @@ final class PlayerConsumptionRegression {
                 packet.release();
             }
             LOG.info("SOL_PLAYER_CASE_PASS diet_payload_bounds");
+            var edge = new FixturePlayer(server);
+            var edgeAccessor = (PlayerEntityMixinDataAccessor) (ServerPlayer) edge;
+            var edgeStomach = edgeAccessor.sol_valheim$getFoodData();
+            var meal = new ItemStack(Items.APPLE, 3);
+            edge.eat(server.overworld(), meal);
+            var appleSlot = edgeStomach.getEatenFood(meal);
+            require(appleSlot != null, "initial meal present");
+            int threshold = appleSlot.getReEatThresholdTicks();
+            require(threshold > 0, "fixture permits refresh");
+            appleSlot.ticksLeft = threshold;
+            long refreshSequence = edgeAccessor.sol_valheim$getFoodCompletionSequence();
+            edge.eat(server.overworld(), meal);
+            require(meal.getCount() == 1 && edgeStomach.ItemEntries.size() == 1
+                    && appleSlot.ticksLeft == ModConfig.getFoodConfig(meal).getTime()
+                    && edgeAccessor.sol_valheim$getFoodCompletionSequence() == refreshSequence + 1,
+                    "eligible re-eat refreshes exactly once");
+            LOG.info("SOL_PLAYER_CASE_PASS eligible_refresh");
+            edge.getAbilities().instabuild = true;
+            var creativeBread = new ItemStack(Items.BREAD, 2);
+            edge.eat(server.overworld(), creativeBread);
+            require(creativeBread.getCount() == 2 && edgeStomach.getEatenFood(creativeBread) != null,
+                    "creative consume records food without shrinking stack");
+            edge.getAbilities().instabuild = false;
+            LOG.info("SOL_PLAYER_CASE_PASS creative_consumption");
+            edgeStomach.clear();
+            var world = server.overworld();
+            var pos = new BlockPos(0, 150, 0);
+            var previous = world.getBlockState(pos);
+            var below = world.getBlockState(pos.below());
+            try {
+                world.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
+                world.setBlockAndUpdate(pos, Blocks.CAKE.defaultBlockState());
+                edge.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+                require(world.getBlockState(pos).use(world, edge, InteractionHand.MAIN_HAND, hit).consumesAction()
+                        && world.getBlockState(pos).getValue(CakeBlock.BITES) == 1
+                        && edgeStomach.getEatenFood(new ItemStack(Items.CAKE)) != null,
+                        "cake interaction consumes exactly one bite and commits");
+                require(!world.getBlockState(pos).use(world, edge, InteractionHand.MAIN_HAND, hit).consumesAction()
+                        && world.getBlockState(pos).getValue(CakeBlock.BITES) == 1,
+                        "fresh cake rejects repeat without consuming bite");
+                LOG.info("SOL_PLAYER_CASE_PASS cake_gate");
+            } finally {
+                world.setBlockAndUpdate(pos, previous);
+                world.setBlockAndUpdate(pos.below(), below);
+            }
+            var edgeDiet = ((DietDataAccessor) (ServerPlayer) edge).sol_valheim$getDietData();
+            edgeDiet.setPoints(DietCategory.COMBAT, 5);
+            edgeDiet.setDecayTicks(DietCategory.COMBAT, 100);
+            vice.sol_valheim.DietSystem.refreshAllEffects(edge, edgeDiet);
+            require(edge.hasEffect(DietEffects.primary(DietCategory.COMBAT)), "purge begins with active blessing");
+            edge.eat(world, new ItemStack(Items.ROTTEN_FLESH));
+            require(!edgeStomach.hasActiveFood() && !edgeDiet.hasAny()
+                    && !edge.hasEffect(DietEffects.primary(DietCategory.COMBAT)), "purge clears stomach, diet and blessing");
+            LOG.info("SOL_PLAYER_CASE_PASS purge_blessing");
             LOG.info("SOL_PLAYER_REGRESSION_PASS");
         } finally {
             SOLValheim.Config.common.maxSlots = slots;

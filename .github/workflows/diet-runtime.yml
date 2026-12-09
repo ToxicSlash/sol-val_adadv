@@ -17,6 +17,8 @@ on:
       - 'fabric/src/main/java/vice/sol_valheim/fabric/Connected*Regression.java'
       - 'fabric/src/main/java/vice/sol_valheim/fabric/PlayerConsumptionRegression.java'
       - 'common/src/main/java/vice/sol_valheim/ModConfig.java'
+      - 'common/src/main/java/vice/sol_valheim/ValheimFoodData.java'
+      - 'fabric/src/main/java/vice/sol_valheim/fabric/StomachRegression.java'
       - 'common/src/main/java/vice/sol_valheim/mixin/DietPlayerMixin.java'
 concurrency:
   group: diet-runtime-${{ github.ref }}
@@ -94,12 +96,12 @@ jobs:
       - name: Verify connected reduced SOL gameplay
         if: env.SOL_SUITE == 'connected' || env.SOL_SUITE == 'connected-all'
         env:
-          SOL_SUITE: connected
+          SOL_FIXTURE_MODE: connected
         run: |
           "%PYTHON_EXE%" tools/verify_connected_runtime.py fabric/build/libs
       - name: Verify installed legacy tickfix against same build
         if: ${{ !cancelled() && steps.prepare_client.outcome == 'success' && (env.SOL_SUITE == 'connected-legacy' || env.SOL_SUITE == 'connected-all') }}
         env:
-          SOL_SUITE: connected-legacy
+          SOL_FIXTURE_MODE: connected-legacy
         run: |
           "%PYTHON_EXE%" tools/verify_connected_runtime.py fabric/build/libs

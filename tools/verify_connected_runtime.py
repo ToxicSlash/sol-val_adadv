@@ -60,7 +60,7 @@ def main():
     if instance is None:
         raise RuntimeError("Installed pack unavailable on visual runner")
     distribution = find_distribution(Path(sys.argv[1]))
-    legacy = os.environ.get("SOL_SUITE") == "connected-legacy"
+    legacy = os.environ.get("SOL_FIXTURE_MODE", os.environ.get("SOL_SUITE")) == "connected-legacy"
     selected = dependency_closure(inventory(instance), ("solvalheimtickfix",), replaced={"sol_valheim"}) if legacy else dependency_closure(inventory(instance), ())
     require_headroom()
     with disposable_root() as root:
