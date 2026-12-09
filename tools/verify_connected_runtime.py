@@ -15,8 +15,8 @@ from verify_diet_runtime import (instance_paths, inventory, dependency_closure,
                                  find_distribution, fingerprint, free_memory_gib, get_launcher, read_rows)
 
 ROOT = Path(__file__).resolve().parents[1]
-SERVER_CASES = ("joined", "apple", "timer", "rules_reject_repeat", "interrupted", "honey", "paired_timer")
-CLIENT_CASES = ("rules_sync", "initial_sync", "rules_reject_repeat", "apple_sync", "interrupted", "honey_sync", "paired_timer_sync", "rules_disconnect", "disconnect")
+SERVER_CASES = ("joined", "apple", "timer", "rules_reject_repeat", "interrupted", "honey", "paired_timer", "bow_sync", "shield_sync")
+CLIENT_CASES = ("rules_sync", "initial_sync", "rules_reject_repeat", "apple_sync", "interrupted", "honey_sync", "paired_timer_sync", "bow_sync", "shield_sync", "rules_disconnect", "disconnect")
 
 def terminate(proc):
     if proc is not None and proc.poll() is None:

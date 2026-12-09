@@ -175,7 +175,43 @@ final class ConnectedClientRegression {
                 require(stomach.getEatenFood(new ItemStack(Items.APPLE)) != null
                         && stomach.DrinkSlot != null && stomach.DrinkSlot.item.is(Items.HONEY_BOTTLE),
                         "paired timers retain both slots");
+                if (!player.getMainHandItem().is(Items.BOW) || !player.getInventory().getItem(8).is(Items.ARROW)) return;
                 LOG.info("SOL_CONNECTED_CLIENT_CASE paired_timer_sync");
+                client.options.keyUse.setDown(true);
+                client.gameMode.useItem(player, InteractionHand.MAIN_HAND);
+                require(player.isUsingItem(), "bow use starts while stomach active");
+                phase = 8;
+            }
+            case 8 -> {
+                var apple = stomach.getEatenFood(new ItemStack(Items.APPLE));
+                require(player.isUsingItem() && player.getUseItem().is(Items.BOW), "food sync must not cancel bow use");
+                if (apple == null || apple.ticksLeft > 8000) return;
+                require(apple.ticksLeft > 7900 && stomach.DrinkSlot != null, "received forced bow snapshot");
+                LOG.info("SOL_CONNECTED_CLIENT_CASE bow_sync");
+                client.options.keyUse.setDown(false);
+                client.gameMode.releaseUsingItem(player);
+                phase = 9;
+            }
+            case 9 -> {
+                if (!player.getMainHandItem().is(Items.SHIELD)) return;
+                client.options.keyUse.setDown(true);
+                client.gameMode.useItem(player, InteractionHand.MAIN_HAND);
+                require(player.isUsingItem(), "shield use starts while stomach active");
+                phase = 20;
+            }
+            case 20 -> {
+                var apple = stomach.getEatenFood(new ItemStack(Items.APPLE));
+                require(player.isUsingItem() && player.getUseItem().is(Items.SHIELD), "food sync must not cancel shield use");
+                if (apple == null || apple.ticksLeft > 7000) return;
+                require(apple.ticksLeft > 6900 && stomach.DrinkSlot != null, "received forced shield snapshot");
+                LOG.info("SOL_CONNECTED_CLIENT_CASE shield_sync");
+                client.options.keyUse.setDown(false);
+                client.gameMode.releaseUsingItem(player);
+                player.getInventory().selected = 5;
+                phase = 21;
+            }
+            case 21 -> {
+                if (!player.getMainHandItem().is(Items.STICK)) return;
                 phase = 6;
                 client.getConnection().getConnection().disconnect(Component.literal("SOL fixture complete"));
             }

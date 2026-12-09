@@ -173,10 +173,51 @@ final class ConnectedServerRegression {
                 require(accessor.sol_valheim$getFoodCompletionSequence() == initialSequence + 2,
                         "no repeated drink completion");
                 if (ticks < 25) return;
+                LOG.info("SOL_CONNECTED_SERVER_CASE paired_timer");
+                // Exercise real client/server equipment use across an actual
+                // stomach snapshot. Change the timer enough to prove receipt.
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BOW));
+                player.getInventory().setItem(8, new ItemStack(Items.ARROW, 16));
+                phase = 19;
+            }
+            case 19 -> {
+                if (!player.isUsingItem() || !player.getUseItem().is(Items.BOW)) return;
+                require(apple != null && stomach.DrinkSlot != null, "bow case retains active stomach");
+                apple.ticksLeft = 8000;
+                SOLValheim.syncFoodData(player, stomach);
+                LOG.info("SOL_CONNECTED_BOW_SNAPSHOT");
+                phase = 20;
+            }
+            case 20 -> {
+                if (player.isUsingItem()) return;
+                require(accessor.sol_valheim$getFoodCompletionSequence() == initialSequence + 2,
+                        "bow release must not consume food");
+                LOG.info("SOL_CONNECTED_SERVER_CASE bow_sync");
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SHIELD));
+                phase = 21;
+            }
+            case 21 -> {
+                if (!player.isUsingItem() || !player.getUseItem().is(Items.SHIELD)) return;
+                require(apple != null && stomach.DrinkSlot != null, "shield case retains active stomach");
+                apple.ticksLeft = 7000;
+                SOLValheim.syncFoodData(player, stomach);
+                LOG.info("SOL_CONNECTED_SHIELD_SNAPSHOT");
+                phase = 22;
+            }
+            case 22 -> {
+                if (player.isUsingItem() || player.getInventory().selected != 5) return;
+                require(accessor.sol_valheim$getFoodCompletionSequence() == initialSequence + 2
+                        && apple != null && stomach.DrinkSlot != null
+                        && player.getOffhandItem().is(Items.GLASS_BOTTLE),
+                        "equipment use preserves food, drink and container");
                 var diet = ((DietDataAccessor) player).sol_valheim$getDietData();
+                require(diet.getPoints(DietCategory.COMBAT) == 7, "equipment cannot award diet points");
+                LOG.info("SOL_CONNECTED_SERVER_CASE shield_sync");
                 LOG.info("SOL_CONNECTED_PERSIST {} {} {}", apple.ticksLeft, stomach.DrinkSlot.ticksLeft,
                         diet.getDecayTicks(DietCategory.COMBAT));
-                LOG.info("SOL_CONNECTED_SERVER_CASE paired_timer");
+                // A vanilla inventory acknowledgement guarantees the server
+                // has completed all assertions before the client disconnects.
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
                 phase = 4;
             }
             case 10 -> {
