@@ -1,16 +1,16 @@
 # SOL: Valheim ADADV — current handoff
 
-ToxicSlash/sol-val_adadv · dev · 2026-12-07 (Melbourne)
+ToxicSlash/sol-val_adadv · dev · 2026-12-09 (Melbourne)
 State: active. Goal: reliable Fabric 1.20.1 SOL 1.1.3 food/diet mechanics and ADADV compatibility.
 Scope: keep main, live pack/saves, registry IDs, save/config semantics and balance unchanged. Full installed pack is final gate only. Use ModernFix runtime baseline; Java 17 / Gradle 8.4 / Architectury Loom 1.3.349 build, Java 21 / Loader 0.19.3 reduced installed runtime, visual-test for installed dependency access. This is Minecraft SOL, not valheim-natural-creatures.
 
 ## Next batch
 
-Run [47712265368](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/47712265368), 8bdcc79: initial connected phase, restart, blessings, changed rules and Nether transfer/client sync passed. Server failed at actual bed entry after setting day time on the same tick; exact BedSleepingProblem not captured. Windows cleanup also hit a temporary JAR lock. Current batch separates night setup from bed entry by 20 actual ticks, checks isNight and bed head, records exact rejection, keeps elapsed/skipped tick and death/respawn assertions, and retries only its own temporary-root cleanup. Adds 25-tick paired food/drink ownership check and opt-in connected-legacy suite selecting the exact installed solvalheimtickfix provider with dependency/hash verification; no production changes or live writes. Verify baseline connected lifecycle first, then dispatch connected-legacy once to compare against matched initial-phase baseline. Legacy suite deliberately runs only initial gameplay, not restart/sleep; no automatic removal or replacement. Remaining creative/cake/purge, bow/shield sync, same-process reconnect, invalid payloads and old peers.
+Run [47712934901](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/47712934901), 989d2c7: baseline initial phase and 25 consecutive paired food/drink ticks passed; clean initial shutdown, restart, blessing restoration, Nether and Overworld transitions, actual sleep, 9,880 skipped and 101 ordinary ticks (apple 4,519 remaining), drink expiry and client sleep_sync passed. Client crashed afterward; original report header omitted by tail-only diagnostics, so exact cause unknown. Death/respawn witness not reached. Current batch retains death trigger/observation/request markers, waits for real vanilla DeathScreen then uses normal respawn sequence, captures crash-report exception headers before cleanup, and adds connected-all workflow selection for baseline and independent installed legacy tickfix comparison using a single remapped build. Legacy comparison proceeds even if baseline death fails, unless cancelled or launcher setup failed; it checks initial gameplay only. No production changes, no live writes or automatic tickfix removal. Remaining creative/cake/purge, bow/shield sync, same-process reconnect, invalid payloads and old peers.
 
 ## Evidence
 
-Reviewed source and latest tested source before current batch: 8bdcc79ccef3848dbc0cb5dae81979ba90195033 (partial failure); latest fully passing 108797b. Current fixture batch is the commit containing this handoff; runtime pending.
+Reviewed source and latest tested source before current batch: 989d2c7e8fb98e56ed48e1172e7e4550322bfef7 (partial pass, death client crash); latest fully passing 108797b. Current diagnostic/comparison batch is the commit containing this handoff; runtime pending.
 
 | Criterion | Observed result | Evidence |
 | --- | --- | --- |
@@ -21,8 +21,8 @@ Reviewed source and latest tested source before current batch: 8bdcc79ccef3848db
 | Connected gameplay | Passed both sides and clean exit | [47468991310](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/47468991310): join, apple, five real server ticks, interrupted honey, completion and disconnect |
 | Server food rules | Passed connected conflicting-config and disconnect checks | [47489019247](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/47489019247), 36ac864 |
 | Restart and dimension sync | Passed both connected phases | [47601921610](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/47601921610), 108797b |
-| Sleep and death/respawn | Bed-entry failure; death not reached | [47712265368](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/47712265368); retry after night state update, exact rejection diagnostic |
-| Legacy tickfix | Opt-in installed-provider comparison prepared, unverified | Run connected-legacy after baseline passes; verify paired food/drink timer ownership and clean shutdown |
+| Sleep and death/respawn | Sleep passed; client crashed afterward | [47712934901](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/47712934901): exact overnight and ordinary ticks, expiry and client sleep sync; death/respawn unverified |
+| Legacy tickfix | Matched baseline initial phase passed; installed-provider comparison pending | Current connected-all job runs both against same remapped SOL; legacy compares paired food/drink timer ownership and clean shutdown |
 | Pre-pack and installed pack gate | Not yet ready | Deferred until reduced integration, save lifecycle and performance milestones |
 
 ## Decisions and remaining work

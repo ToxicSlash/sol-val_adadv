@@ -264,9 +264,12 @@ final class ConnectedServerRegression {
             case 16 -> {
                 if (player.getInventory().selected != 4) return;
                 require(apple != null && stomach.DrinkSlot == null, "sleep state before death");
+                require(!player.isDeadOrDying(), "player alive before death");
                 deadPlayer = player;
                 phase = 15;
+                LOG.info("SOL_CONNECTED_DEATH_TRIGGER health={} position={}", player.getHealth(), player.position());
                 player.kill();
+                LOG.info("SOL_CONNECTED_DEATH_TRIGGERED dead={} health={}", player.isDeadOrDying(), player.getHealth());
             }
             case 15 -> {
                 if (player == deadPlayer) return;

@@ -210,9 +210,23 @@ def run_phase(root, server_dir, client_dir, mods, port, name, server_cases, clie
             print("SOL_CONNECTED_PHASE_PASS", name, flush=True)
             return server_log.read_text(encoding="utf-8", errors="replace")
     except BaseException:
+        # Minecraft crash reports contain the actionable exception at the
+        # beginning, while the final console lines mostly list hardware/mods.
+        # Retain the relevant header before deleting the disposable root.
+        for game_dir in (server_dir, client_dir):
+            reports = sorted((game_dir / "crash-reports").glob("*.txt"),
+                             key=lambda path: path.stat().st_mtime, reverse=True)
+            for report in reports[:2]:
+                print("SOL_CONNECTED_CRASH_REPORT", report.name, flush=True)
+                lines = report.read_text(encoding="utf-8", errors="replace").splitlines()
+                print("\n".join(lines[:110]), flush=True)
         for log in (server_log, client_log):
             if log.exists():
-                print(log.name, "\n".join(log.read_text(encoding="utf-8", errors="replace").splitlines()[-100:]), flush=True)
+                lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
+                for index, line in enumerate(lines):
+                    if "---- Minecraft Crash Report ----" in line:
+                        print("SOL_CONNECTED_CRASH_HEADER", log.name, "\n".join(lines[index:index + 85]), flush=True)
+                print(log.name, "\n".join(lines[-100:]), flush=True)
         raise
     finally:
         terminate(client)

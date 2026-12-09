@@ -5,7 +5,7 @@ on:
       suite:
         description: Reduced registry providers
         type: choice
-        options: [core, stomach, dimensions, farming, connected, connected-legacy]
+        options: [core, stomach, dimensions, farming, connected, connected-legacy, connected-all]
         default: core
   push:
     branches: [dev]
@@ -30,7 +30,7 @@ jobs:
         shell: cmd
     env:
       ADADV_INSTANCE_PATH: ${{ vars.ADADV_INSTANCE_PATH }}
-      SOL_SUITE: ${{ inputs.suite || (contains(github.event.head_commit.message, '[connected]') && 'connected') || 'core' }}
+      SOL_SUITE: ${{ inputs.suite || (contains(github.event.head_commit.message, '[connected-all]') && 'connected-all') || (contains(github.event.head_commit.message, '[connected]') && 'connected') || 'core' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -87,10 +87,19 @@ jobs:
         run: |
           "%PYTHON_EXE%" tools/verify_diet_runtime.py fabric/build/libs --suite "%SOL_SUITE%"
       - name: Provision isolated production client launcher
+        id: prepare_client
         if: startsWith(env.SOL_SUITE, 'connected')
         run: |
           "%PYTHON_EXE%" tools/production-client/prepare_gradle.py
       - name: Verify connected reduced SOL gameplay
-        if: startsWith(env.SOL_SUITE, 'connected')
+        if: env.SOL_SUITE == 'connected' || env.SOL_SUITE == 'connected-all'
+        env:
+          SOL_SUITE: connected
+        run: |
+          "%PYTHON_EXE%" tools/verify_connected_runtime.py fabric/build/libs
+      - name: Verify installed legacy tickfix against same build
+        if: ${{ !cancelled() && steps.prepare_client.outcome == 'success' && (env.SOL_SUITE == 'connected-legacy' || env.SOL_SUITE == 'connected-all') }}
+        env:
+          SOL_SUITE: connected-legacy
         run: |
           "%PYTHON_EXE%" tools/verify_connected_runtime.py fabric/build/libs

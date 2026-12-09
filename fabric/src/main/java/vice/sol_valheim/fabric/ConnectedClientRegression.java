@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.level.Level;
@@ -24,6 +25,7 @@ final class ConnectedClientRegression {
     private static final boolean RESTART = "true".equals(System.getenv("SOL_CONNECTED_RESTART"));
     private int phase, ticks, transitionTicks, waitingTicks;
     private net.minecraft.client.player.LocalPlayer beforeDeath;
+    private int deathScreenTicks;
 
     private static void require(boolean condition, String message) {
         if (!condition) throw new IllegalStateException("SOL_CONNECTED_CLIENT: " + message);
@@ -74,11 +76,22 @@ final class ConnectedClientRegression {
                     data != null && data.DrinkSlot != null);
         }
         if (phase >= 11 && phase <= 15 && transitionTicks > 1800)
-            throw new IllegalStateException("SOL_CONNECTED_CLIENT: dimension snapshot/loading did not complete in 1200 client ticks");
+            throw new IllegalStateException("SOL_CONNECTED_CLIENT: lifecycle phase did not complete in 1800 client ticks");
         if (phase == 14 && player != null && player.isDeadOrDying()) {
-            beforeDeath = player;
-            player.respawn();
+            // Use the normal death screen's sequence, not an early respawn
+            // while the client is still processing the death packet.
+            if (beforeDeath == null) {
+                beforeDeath = player;
+                LOG.info("SOL_CONNECTED_DEATH_OBSERVED health={} screen={}", player.getHealth(),
+                        client.screen == null ? "none" : client.screen.getClass().getSimpleName());
+            }
+            if (!(client.screen instanceof DeathScreen)) return;
+            if (++deathScreenTicks < 20) return;
+            LOG.info("SOL_CONNECTED_RESPAWN_REQUEST");
             phase = 15;
+            transitionTicks = 0;
+            player.respawn();
+            client.setScreen(null);
             return;
         }
         if (player == null || client.gameMode == null || client.level == null
