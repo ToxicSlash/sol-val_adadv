@@ -112,7 +112,13 @@ public final class MultiplayerCompatGuard {
 
     public static void initClient() {
         ClientLoginNetworking.registerGlobalReceiver(HANDSHAKE_CHANNEL, (client, handler, buf, listenerAdder) -> {
-            int serverProtocol = buf.readVarInt();
+            final int serverProtocol;
+            try {
+                serverProtocol = readQueryProtocol(buf);
+            } catch (RuntimeException invalid) {
+                LOGGER.warn("[SOL compat] Rejected malformed login query");
+                return CompletableFuture.completedFuture(null);
+            }
             if (TRACE_CLIENT) LOGGER.info("SOL_CONNECTED_LOGIN client_query protocol={}", serverProtocol);
 
             var response = PacketByteBufs.create();
@@ -156,7 +162,14 @@ public final class MultiplayerCompatGuard {
         }
     }
 
-    private static Map<String, String> readModMap(net.minecraft.network.FriendlyByteBuf buf) {
+    static int readQueryProtocol(net.minecraft.network.FriendlyByteBuf buf) {
+        int protocol = buf.readVarInt();
+        if (protocol < 0 || buf.isReadable())
+            throw new IllegalArgumentException("Malformed SOL compatibility query");
+        return protocol;
+    }
+
+    static Map<String, String> readModMap(net.minecraft.network.FriendlyByteBuf buf) {
         int count = buf.readVarInt();
         if (count < 0 || count > MAX_MOD_COUNT)
             throw new IllegalArgumentException("Invalid mod count in SOL compatibility payload: " + count);
@@ -165,8 +178,14 @@ public final class MultiplayerCompatGuard {
         for (int i = 0; i < count; i++) {
             String id = buf.readUtf(MAX_MOD_ID_LEN);
             String version = buf.readUtf(MAX_MOD_VERSION_LEN);
-            mods.put(id, version);
+            if (id.isBlank() || version.isBlank()
+                    || id.chars().anyMatch(Character::isISOControl)
+                    || version.chars().anyMatch(Character::isISOControl)
+                    || mods.putIfAbsent(id, version) != null)
+                throw new IllegalArgumentException("Invalid or duplicate SOL compatibility entry");
         }
+        if (buf.isReadable())
+            throw new IllegalArgumentException("Trailing SOL compatibility payload bytes");
         return mods;
     }
 

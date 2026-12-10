@@ -17,6 +17,7 @@ on:
       - 'fabric/src/main/java/vice/sol_valheim/fabric/Connected*Regression.java'
       - 'fabric/src/main/java/vice/sol_valheim/fabric/PlayerConsumptionRegression.java'
       - 'fabric/src/main/java/vice/sol_valheim/fabric/DietFabricHooks.java'
+      - 'fabric/src/main/java/vice/sol_valheim/fabric/MultiplayerCompatGuard.java'
       - 'common/src/main/java/vice/sol_valheim/ModConfig.java'
       - 'common/src/main/java/vice/sol_valheim/ValheimFoodData.java'
       - 'fabric/src/main/java/vice/sol_valheim/fabric/StomachRegression.java'

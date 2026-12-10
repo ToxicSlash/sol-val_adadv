@@ -237,7 +237,7 @@ def run_fixture(distribution, selected, suite):
                     raise RuntimeError("Incomplete runtime report or item inspection errors: " + str(errors))
                 if suite == "core":
                     content = log.read_text(encoding="utf-8", errors="replace")
-                    for marker in ("eat_and_reject", "untracked_use_gate", "interrupted_drink", "drink_completion", "purge", "nested_edible_drink_once", "prelogin_diet_restore", "server_player_tick_ownership", "diet_overlay_isolation", "diet_payload_bounds", "eligible_refresh", "creative_consumption", "cake_gate", "purge_blessing", "food_numeric_bounds", "food_rules_validation"):
+                    for marker in ("eat_and_reject", "untracked_use_gate", "interrupted_drink", "drink_completion", "purge", "nested_edible_drink_once", "prelogin_diet_restore", "server_player_tick_ownership", "diet_overlay_isolation", "diet_payload_bounds", "eligible_refresh", "creative_consumption", "cake_gate", "purge_blessing", "food_numeric_bounds", "food_rules_validation", "handshake_codec"):
                         if "SOL_PLAYER_CASE_PASS " + marker not in content:
                             raise RuntimeError("Missing core regression witness: " + marker)
                     if "SOL_PLAYER_REGRESSION_PASS" not in content:

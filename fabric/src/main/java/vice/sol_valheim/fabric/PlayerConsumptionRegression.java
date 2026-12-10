@@ -69,6 +69,65 @@ final class PlayerConsumptionRegression {
         }
     }
 
+    private static void expectRejected(Runnable decode, String description) {
+        boolean rejected = false;
+        try {
+            decode.run();
+        } catch (RuntimeException invalid) {
+            rejected = true;
+        }
+        require(rejected, description);
+    }
+
+    private static void verifyHandshakeCodec() {
+        var buf = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            buf.writeVarInt(2);
+            buf.writeUtf("fabric-api");
+            buf.writeUtf("0.92.11+1.20.1");
+            buf.writeUtf("sol_valheim");
+            buf.writeUtf("1.1.3");
+            require(MultiplayerCompatGuard.readModMap(buf).equals(java.util.Map.of(
+                    "fabric-api", "0.92.11+1.20.1", "sol_valheim", "1.1.3")),
+                    "valid login mod map unchanged");
+            buf.clear();
+            buf.writeVarInt(2);
+            for (int i = 0; i < 2; i++) {
+                buf.writeUtf("sol_valheim");
+                buf.writeUtf("1.1." + i);
+            }
+            expectRejected(() -> MultiplayerCompatGuard.readModMap(buf), "duplicate IDs cannot overwrite first version");
+            buf.clear();
+            buf.writeVarInt(0);
+            buf.writeByte(1);
+            expectRejected(() -> MultiplayerCompatGuard.readModMap(buf), "trailing response bytes rejected");
+            buf.clear();
+            buf.writeVarInt(4097);
+            expectRejected(() -> MultiplayerCompatGuard.readModMap(buf), "oversized mod count rejected");
+            buf.clear();
+            buf.writeVarInt(1);
+            buf.writeUtf("sol_valheim");
+            expectRejected(() -> MultiplayerCompatGuard.readModMap(buf), "truncated version rejected");
+            buf.clear();
+            buf.writeVarInt(1);
+            buf.writeUtf("sol_valheim");
+            buf.writeUtf("bad\nversion");
+            expectRejected(() -> MultiplayerCompatGuard.readModMap(buf), "control characters cannot reach mismatch logs");
+            buf.clear();
+            buf.writeVarInt(2);
+            require(MultiplayerCompatGuard.readQueryProtocol(buf) == 2, "valid protocol query");
+            buf.clear();
+            buf.writeVarInt(1);
+            require(MultiplayerCompatGuard.readQueryProtocol(buf) == 1, "old protocol reaches existing version policy");
+            buf.clear();
+            buf.writeVarInt(2);
+            buf.writeByte(0);
+            expectRejected(() -> MultiplayerCompatGuard.readQueryProtocol(buf), "trailing query bytes rejected");
+        } finally {
+            buf.release();
+        }
+    }
+
     static void run(MinecraftServer server) {
         int slots = SOLValheim.Config.common.maxSlots;
         try {
@@ -354,6 +413,8 @@ final class PlayerConsumptionRegression {
                     && ModConfig.getClientFoodConfig(new ItemStack(Items.APPLE)) == localRule,
                     "stale session cannot reinstall remote rules");
             LOG.info("SOL_PLAYER_CASE_PASS food_rules_validation");
+            verifyHandshakeCodec();
+            LOG.info("SOL_PLAYER_CASE_PASS handshake_codec");
             LOG.info("SOL_PLAYER_REGRESSION_PASS");
         } finally {
             SOLValheim.Config.common.maxSlots = slots;

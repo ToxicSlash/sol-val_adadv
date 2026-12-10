@@ -1,18 +1,34 @@
-# SOL Valheim ADADV — development checkpoint & roadmap
+# SOL Valheim ADADV — development record
 
-## Scope
-Fabric 1.20.1, SOL 1.1.3, dev. Keep registry IDs, existing saves, normal balance, live pack and main untouched. Build Java 17 / Gradle 8.4 / Loom 1.3.349; reduced ModernFix 5.25.2 runtime Java 21 / Loader 0.19.3. Use disposable fixtures and exact installed closure. Shared [runner](https://github.com/ToxicSlash/adadv-cozy-addons/blob/main/docs/DEVHUB_RUNNER_STANDARD.md), [performance](https://github.com/ToxicSlash/adadv-cozy-addons/blob/main/docs/ADADV_PERFORMANCE_STANDARD.md), [troubleshooting](https://github.com/ToxicSlash/adadv-cozy-addons/blob/main/docs/DEVHUB_TROUBLESHOOTING.md).
+## Scope and milestone order
+Fabric 1.20.1, SOL 1.1.3, dev. Preserve IDs, saves, balance; no live pack/main changes. Build Java 17 / Gradle 8.4 / Loom 1.3.349; reduced runtime Java 21 / Loader 0.19.3 / ModernFix 5.25.2. Exact disposable provider closure; [runner](https://github.com/ToxicSlash/adadv-cozy-addons/blob/main/docs/DEVHUB_RUNNER_STANDARD.md), [performance](https://github.com/ToxicSlash/adadv-cozy-addons/blob/main/docs/ADADV_PERFORMANCE_STANDARD.md), [troubleshooting](https://github.com/ToxicSlash/adadv-cozy-addons/blob/main/docs/DEVHUB_TROUBLESHOOTING.md).
+1. Finish multiplayer isolation/reconnect and login packet risks. Carry forward passed gameplay/HUD foundation evidence.
+2. Resolve actual pack compatibility and ownership: stack-dependent food, utility drinks, custom/placeable meals, attributes/effects, legacy script overlap. Review only credible remaining risks; avoid repeating stable features.
+3. At reduced pre-pack milestone, audit repeated work, startup/reload and sync, measure affected player-facing costs with matched ModernFix inputs; targeted stress for credible risks.
+4. Disposable installed-pack gate: actual config/KubeJS/overlay/provider pins, one SOL implementation, gameplay/save lifecycle and relevant performance. No main merge or live writes.
 
-## Verified gates (reuse matching evidence)
-- Diet: 356 bundled mappings; [data 47066691721](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/47066691721), [farming 46820351405](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/46820351405), [dimensions 47059981357](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/47059981357). Merged Aether owns Deep Aether namespace. [Details](DIET_EXPANSION.md).
-- Core: 3e20e2d, [48228936008](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/48228936008), 22/22 (six stomach, 16 detached player). Malformed NBT, migration, capacity, eligible refresh, creative, cake, purge, offhand honey/container, milk, tick ownership, restore, numeric bounds, packet validation and cache isolation.
-- Connected: 64faa8c, [48245525120](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/48245525120), both phases pass; conflicting settings, apple/reject, interruption, drink, bow/shield, paired timers, restart, dimensions, actual sleep/death/respawn, rule cleanup. Four PNGs and 18 opaque border witnesses, 2–5 meals + drink, varied scale/alignment and third person. [Artifact](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/48245525120/artifacts/16255134440). Pixel checks passed; subjective frame review not done.
-- Legacy tickfix: [48215992274](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/48215992274), installed provider missing; do not repeat without pin. Baseline paired timers pass. Do not remove automatically.
-- Earlier detailed history: [old handoff](https://github.com/ToxicSlash/sol-val_adadv/blob/64faa8c88f94afd77848823eb7ce9c6c33178b83/docs/CURRENT_HANDOFF.md).
+## Feature history
 
-## Ordered remaining milestones
-1. Admin commands/reload: console explicit target + permission checks, one reload owner, live client rule/map refresh. Current batch. Verify connected.
-2. Multiplayer/visual: simultaneous two clients with distinct stomach/diet state, private packet recipients, same-JVM reconnect, old/optional peer behavior, GUI hide/inventory/overlays and F3+T resource reload. Reuse prior layout cases; inspect captured frames. Audit handshake bounds.
-3. Correctness/compatibility: stack-dependent foods, utility drinks and placeable/custom KubeJS meals, cache invalidation, owned effects/attributes and max-health interaction with CMOBS/L2/equipment, starvation source, speed semantics; legacy scoreboard/scripts. No rebalance without decision.
-4. Reduced pre-pack gate: targeted stress and matched ModernFix baseline/candidate (startup/reload, first use, idle/active MSPT, frame times, allocations/GC, packet rates, retained memory). Audit eager work and artifacts, optimize demonstrated repeated work; serialize comparative measurements. Document variation, no speedup claims without data.
-5. Disposable actual pack acceptance only after reduced gates: installed exact dependency/config/KubeJS/overlay pins, one SOL, optional legacy comparison if present, gameplay/saves/restart, actual performance. No live writes or main merge.
+### Diet mapping and blessings
+Owner: `common/.../DietConfig.java`, `DietSystem.java`, `DietData.java`, `docs/DIET_EXPANSION.md`. Implemented 356 bundled mappings; preserve assignments/points. Verified [data 47066691721](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/47066691721), [farming 46820351405](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/46820351405), [dimensions 47059981357](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/47059981357); merged Aether owns Deep Aether namespace. Blessing restore/purge/death accepted in connected fixture. Remaining: optional attribute provider ownership, legacy scoreboard/KubeJS interaction and actual installed utility/custom food mapping.
+
+### Stomach, consumption and save lifecycle
+Owner: `common/.../ValheimFoodData.java`, `ConsumptionSystem.java`, `mixin/PlayerEntityMixin.java`, `CakeBlockMixin.java`, `ServerPlayerMixin.java`. Implemented and accepted [3e20e2d / 48228936008](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/48228936008), 22 core cases: malformed/duplicate NBT, migration, longest valid meal retention on capacity reduction, food/drink expiry, eligible refresh, creative, cake, purge, offhand honey/milk/container, numeric bounds. [64faa8c / 48245525120](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/48245525120) accepts paired tick ownership, actual sleep, dimensions, restart/death/respawn, equipment use through sync. Remaining: modded stack-dependent food and health/effect ownership against actual CMOBS/L2/equipment; preserve speed/starvation semantics unless a confirmed bug or explicit balance decision.
+
+### Server food rules and client session
+Owner: `common/.../ClientFoodRules.java`, `ModConfig.java`, `FoodSync.java`, `DietSync.java`, Fabric networking and `DietFabricHooks.java`. Implemented server snapshots, remote/local cache isolation, strict numeric decode, session generations, end-tick transition snapshots, join/disconnect cleanup. Accepted core 3e20e2d and connected 64faa8c above (conflicting config and reconnect in new JVM). Remaining: simultaneous distinct player state, private recipients, same-JVM reconnect; old/optional peers only according to existing protocol contract.
+
+### HUD
+Owner: `common/.../FoodHUD.java`, `fabric/.../ConnectedClientRegression.java`. Accepted [64faa8c / 48245525120](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/48245525120): 18 pixel witnesses, 2–5 meals plus drink, mixed GUI scales/icons/alignments, third-person; [four PNGs](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/48245525120/artifacts/16255134440). No subjective frame inspection yet. Remaining: inspect frames; inventory/hide/overlay/reload only where credible pack rendering risk; no repeated layout matrix.
+
+### Admin clear and reload
+Owner: `fabric/.../DietFabricHooks.java`. Implemented console explicit-target clear, permission preservation, shared command/datapack reload owner. Accepted [823b133 / 48445888701](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/48445888701): console commands clear the intended state, unauthorized sources rejected, no implicit console target, idempotent clear, mapping/cache and actual client resync. Keep command/normal datapack lifecycle behavior; no repeat absent change.
+
+### Login compatibility handshake
+Owner: `fabric/src/main/java/vice/sol_valheim/fabric/MultiplayerCompatGuard.java`. Existing protocol 2 and warn-only mod-list mismatch policy retained; unsupported handshake and incompatible versions still rejected by server. Current batch validates query framing, rejects duplicate IDs, blank/control fields, trailing response data; existing count/string bounds remain. Implemented, verification pending core `handshake_codec` (valid map, duplicate, trailing, count, truncation, control, old query, valid query). Next verify normal login as part of distinct two-client milestone; no rerun of full HUD/lifecycle solely for a codec edit.
+
+### Legacy tickfix
+[48215992274](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/48215992274): installed `solvalheimtickfix` absent. Baseline paired timer owner accepted. Opt-in legacy suite requires exact installed pin; don't repeat missing-provider check or remove mod automatically.
+
+### Performance and pre-pack
+Not measured yet. Audit owners above before profiling: per-tick food config resolution, effect refresh, attribute/scoreboard work, HUD allocations, packet frequency, caches/reload. Measure only affected costs and actual representative workload; no claims without matched evidence. Remaining compatibility risks block full-pack readiness. [Historical checkpoint](https://github.com/ToxicSlash/sol-val_adadv/blob/823b133d38cff835b4b9122a1815f61ddc26739a/docs/DEVELOPMENT.md) · [older evidence](https://github.com/ToxicSlash/sol-val_adadv/blob/64faa8c88f94afd77848823eb7ce9c6c33178b83/docs/CURRENT_HANDOFF.md).
