@@ -44,6 +44,10 @@ final class ConnectedServerRegression {
     }
 
     static void register() {
+        if (IsolationServerRegression.enabled()) {
+            IsolationServerRegression.register();
+            return;
+        }
         if (!"true".equals(System.getenv("SOL_CONNECTED_SERVER"))) return;
         var probe = new ConnectedServerRegression();
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {

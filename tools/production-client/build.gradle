@@ -13,7 +13,7 @@ tasks.register('runSolClient', ClientProductionRunTask) {
     outputs.upToDateWhen { false }
     mods.setFrom(fileTree(providers.gradleProperty('solFixtureMods').get()) { include '*.jar' })
     runDir.set(file(providers.gradleProperty('solClientDir').get()))
-    programArgs.addAll(['--username', 'SOLVisual', '--quickPlayMultiplayer',
+    programArgs.addAll(['--username', providers.gradleProperty('solUsername').orElse('SOLVisual').get(), '--quickPlayMultiplayer',
                         providers.gradleProperty('solServer').get()])
     useXVFB = false
 }

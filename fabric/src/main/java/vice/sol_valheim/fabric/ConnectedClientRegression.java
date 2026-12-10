@@ -37,6 +37,10 @@ final class ConnectedClientRegression {
     }
 
     static void register() {
+        if (IsolationServerRegression.enabled()) {
+            IsolationClientRegression.register();
+            return;
+        }
         if (!"true".equals(System.getenv("SOL_CONNECTED_CLIENT"))) return;
         boolean legacy = FabricLoader.getInstance().isModLoaded("solvalheimtickfix");
         require(legacy == "true".equals(System.getenv("SOL_CONNECTED_LEGACY")), "unexpected legacy tickfix presence");

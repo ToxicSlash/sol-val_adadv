@@ -62,7 +62,12 @@ def main():
     distribution = find_distribution(Path(sys.argv[1]))
     legacy = os.environ.get("SOL_FIXTURE_MODE", os.environ.get("SOL_SUITE")) == "connected-legacy"
     selected = dependency_closure(inventory(instance), ("solvalheimtickfix",), replaced={"sol_valheim"}) if legacy else dependency_closure(inventory(instance), ())
+    isolation = os.environ.get("SOL_FIXTURE_MODE") == "connected-isolation"
     require_headroom()
+    if isolation:
+        available = free_memory_gib()
+        if available is not None and available < 14:
+            raise RuntimeError(f"SOL_ISOLATION_BLOCKED: need 14 GiB, available {available:.1f}")
     with disposable_root() as root:
         server_dir, client_dir = root / "server", root / "client"
         mods = server_dir / "mods"
@@ -86,6 +91,10 @@ def main():
         (server_dir / "server.properties").write_text(
             f"server-ip=127.0.0.1\nserver-port={port}\nonline-mode=false\nview-distance=3\n"
             "simulation-distance=3\nlevel-type=minecraft:flat\nlevel-seed=873541\n", encoding="utf-8")
+        if isolation:
+            (config / "diets.json").write_text('{"foods":[{"id":"minecraft:apple","diet":"combat","points":7},{"id":"minecraft:bread","diet":"building","points":4}]}', encoding="utf-8")
+            run_isolation(root, server_dir, mods, port)
+            return
         first = run_phase(root, server_dir, client_dir, mods, port, "initial", SERVER_CASES, CLIENT_CASES,
                           {"SOL_CONNECTED_RESTART": "false", "SOL_CONNECTED_LEGACY": str(legacy).lower()})
         if legacy:
@@ -112,6 +121,80 @@ def main():
                     raise RuntimeError(f"Invalid HUD framebuffer PNG: {file.name}")
             print("SOL_CONNECTED_HUD_FILE", file.name, fingerprint(file).hex(), flush=True)
         print("SOL_CONNECTED_FIXTURE_PASS", flush=True)
+
+def run_isolation(root, server_dir, mods, port):
+    """Separate projects and run dirs; no foreground input or duplicate lifecycle suite."""
+    processes, handles = [], []
+    logs = [root / "isolation-server.log"]
+    env = dict(os.environ, SOL_CONNECTED_ISOLATION="true")
+    def start(args, cwd, log, stdin=None):
+        out = log.open("wb")
+        handles.append(out)
+        proc = subprocess.Popen(args, cwd=cwd, env=env, stdin=stdin,
+                                stdout=out, stderr=subprocess.STDOUT)
+        processes.append(proc)
+        return proc
+    def content(log):
+        return log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
+    def wait_for(description, check, timeout, allowed_exit=()):
+        deadline = time.monotonic() + timeout
+        heartbeat = time.monotonic() + 15
+        while time.monotonic() < deadline:
+            if check():
+                return
+            for proc in processes:
+                if proc.poll() is not None and proc not in allowed_exit:
+                    raise RuntimeError(f"Fixture process exited {proc.returncode}: {description}")
+            if time.monotonic() >= heartbeat:
+                print("SOL_ISOLATION_HEARTBEAT", description, flush=True)
+                heartbeat = time.monotonic() + 15
+            time.sleep(.5)
+        raise RuntimeError("SOL isolation timeout: " + description)
+    try:
+        server = start(["java", "-Xmx3G", "-jar", "launch.jar", "nogui"], server_dir,
+                       logs[0], subprocess.PIPE)
+        wait_for("server Ready", lambda: "For help" in content(logs[0]), 180)
+        for name in ("SOLA", "SOLB"):
+            project, run = root / ("project-" + name), root / ("game-" + name)
+            shutil.copytree(ROOT / "tools/production-client", project,
+                            ignore=shutil.ignore_patterns("build", ".gradle"))
+            run.mkdir()
+            (run / "options.txt").write_text("version:3465\nonboardAccessibility:false\npauseOnLostFocus:false\nfullscreen:false\ntutorialStep:none\n", encoding="utf-8")
+            log = root / (name + ".log")
+            logs.append(log)
+            start([os.environ["SOL_PROD_GRADLE"], "-p", str(project),
+                   f"-PsolFixtureMods={mods}", f"-PsolClientDir={run}",
+                   f"-PsolServer=127.0.0.1:{port}", f"-PsolUsername={name}",
+                   "runSolClient", "--no-daemon", "--max-workers=2",
+                   "-Dorg.gradle.jvmargs=-Xmx2G"], ROOT, log)
+            wait_for(name + " joined", lambda: "SOL_ISOLATION_JOIN " + name in content(logs[0]), 300)
+        wait_for("both clients and targeted clear", lambda: "SOL_ISOLATION_SERVER_PASS" in content(logs[0])
+                 and all("SOL_ISOLATION_CLIENT_PASS " + n in content(log)
+                         for n, log in zip(("SOLA", "SOLB"), logs[1:])), 120, tuple(processes[1:]))
+        for proc in processes[1:]:
+            if proc.wait(timeout=45) != 0:
+                raise RuntimeError("Isolation client failed to exit cleanly")
+        for marker in ("SOL_ISOLATION_SERVER_CASE distinct", "SOL_ISOLATION_SERVER_CASE targeted_clear",
+                       "SOL_ISOLATION_DISCONNECT SOLA", "SOL_ISOLATION_DISCONNECT SOLB"):
+            wait_for(marker, lambda: marker in content(logs[0]), 15, tuple(processes[1:]))
+        for name, log in zip(("SOLA", "SOLB"), logs[1:]):
+            for case in ("own_meal", "targeted_clear"):
+                if f"SOL_ISOLATION_CLIENT_CASE {name} {case}" not in content(log):
+                    raise RuntimeError("Missing client isolation witness " + name + " " + case)
+        server.stdin.write(b"stop\n")
+        server.stdin.flush()
+        if server.wait(timeout=40) != 0:
+            raise RuntimeError("Isolation server failed to stop cleanly")
+        print("SOL_ISOLATION_FIXTURE_PASS", flush=True)
+    finally:
+        for proc in reversed(processes):
+            terminate(proc)
+        for out in handles:
+            out.close()
+        for log in logs:
+            lines = content(log).splitlines()
+            print("\n".join(line for line in lines if "SOL_ISOLATION_" in line), flush=True)
+            print(log.name, "\n".join(lines[-50:]), flush=True)
 
 def run_phase(root, server_dir, client_dir, mods, port, name, server_cases, client_cases, extra):
     server_log, client_log = root / f"server-{name}.log", root / f"client-{name}.log"

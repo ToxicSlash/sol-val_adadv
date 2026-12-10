@@ -5,7 +5,7 @@ on:
       suite:
         description: Reduced registry providers
         type: choice
-        options: [core, stomach, dimensions, farming, connected, connected-legacy, connected-all]
+        options: [core, stomach, dimensions, farming, connected, connected-legacy, connected-all, connected-isolation]
         default: core
   push:
     branches: [dev]
@@ -15,6 +15,7 @@ on:
       - 'tools/verify_connected_runtime.py'
       - 'tools/production-client/**'
       - 'fabric/src/main/java/vice/sol_valheim/fabric/Connected*Regression.java'
+      - 'fabric/src/main/java/vice/sol_valheim/fabric/Isolation*Regression.java'
       - 'fabric/src/main/java/vice/sol_valheim/fabric/PlayerConsumptionRegression.java'
       - 'fabric/src/main/java/vice/sol_valheim/fabric/DietFabricHooks.java'
       - 'fabric/src/main/java/vice/sol_valheim/fabric/MultiplayerCompatGuard.java'
@@ -34,7 +35,7 @@ jobs:
         shell: cmd
     env:
       ADADV_INSTANCE_PATH: ${{ vars.ADADV_INSTANCE_PATH }}
-      SOL_SUITE: ${{ inputs.suite || (contains(github.event.head_commit.message, '[connected-all]') && 'connected-all') || (contains(github.event.head_commit.message, '[connected]') && 'connected') || 'core' }}
+      SOL_SUITE: ${{ inputs.suite || (contains(github.event.head_commit.message, '[connected-isolation]') && 'connected-isolation') || (contains(github.event.head_commit.message, '[connected-all]') && 'connected-all') || (contains(github.event.head_commit.message, '[connected]') && 'connected') || 'core' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -100,6 +101,12 @@ jobs:
         env:
           SOL_FIXTURE_MODE: connected
           SOL_HUD_EVIDENCE: ${{ runner.temp }}/sol-hud-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          "%PYTHON_EXE%" tools/verify_connected_runtime.py fabric/build/libs
+      - name: Verify two-player private food and diet state
+        if: env.SOL_SUITE == 'connected-isolation'
+        env:
+          SOL_FIXTURE_MODE: connected-isolation
         run: |
           "%PYTHON_EXE%" tools/verify_connected_runtime.py fabric/build/libs
       - name: Verify installed legacy tickfix against same build
