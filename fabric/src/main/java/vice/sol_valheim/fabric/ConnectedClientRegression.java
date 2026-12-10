@@ -360,8 +360,12 @@ final class ConnectedClientRegression {
             case 23 -> {
                 if (!player.getMainHandItem().is(Items.STICK)
                         || stomach.MaxItemSlots != 2 || stomach.hasActiveFood()) return;
+                var refreshed = DietConfig.getTooltip("minecraft:apple");
+                if (refreshed == null || refreshed.points != 11
+                        || ClientFoodRules.effectiveCommon().maxSlots != 2) return;
+                LOG.info("SOL_CONNECTED_CLIENT_CASE admin_reload_sync");
                 phase = 6;
-                client.getConnection().getConnection().disconnect(Component.literal("SOL restart and HUD fixture complete"));
+                client.getConnection().getConnection().disconnect(Component.literal("SOL restart, HUD and admin fixture complete"));
             }
             default -> throw new IllegalStateException("unknown client phase " + phase);
         }

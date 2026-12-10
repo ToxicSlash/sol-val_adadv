@@ -110,6 +110,48 @@ final class ConnectedServerRegression {
                 key + " persisted timer mismatch: " + restored + " versus " + saved);
     }
 
+    private void verifyAdminCommands(ValheimFoodData stomach) {
+        var server = player.getServer();
+        var commands = server.getCommands();
+        var console = server.createCommandSourceStack();
+        String target = player.getScoreboardName();
+        var diet = ((DietDataAccessor) player).sol_valheim$getDietData();
+        diet.setPoints(DietCategory.COMBAT, 5);
+        diet.setDecayTicks(DietCategory.COMBAT, 100);
+        vice.sol_valheim.DietSystem.refreshAllEffects(player, diet);
+        require(player.hasEffect(DietEffects.primary(DietCategory.COMBAT)), "admin case starts with blessing");
+        require(commands.performPrefixedCommand(player.createCommandSourceStack().withPermission(0),
+                "solvalheim clearstomach " + target) == 0 && stomach.hasActiveFood(),
+                "unprivileged source cannot clear stomach");
+        require(commands.performPrefixedCommand(player.createCommandSourceStack().withPermission(0),
+                "solvalheim cleardiet " + target) == 0 && diet.hasAny(), "unprivileged source cannot clear diet");
+        require(commands.performPrefixedCommand(console, "solvalheim clearstomach") == 0
+                && stomach.hasActiveFood(), "console without target cannot silently choose player");
+        require(commands.performPrefixedCommand(console, "solvalheim clearstomach " + target) == 1
+                && !stomach.hasActiveFood() && diet.hasAny(), "console targeted clear affects only stomach");
+        require(commands.performPrefixedCommand(console, "solvalheim cleardiet " + target) == 1
+                && !diet.hasAny() && !player.hasEffect(DietEffects.primary(DietCategory.COMBAT)),
+                "console targeted diet clear removes blessing");
+        require(commands.performPrefixedCommand(console, "solvalheim clearstomach " + target) == 0,
+                "repeat clear is idempotent");
+        LOG.info("SOL_CONNECTED_SERVER_CASE admin_clear");
+        // Reload a mapping from the disposable server config, not the live pack.
+        try {
+            java.nio.file.Files.writeString(DietConfig.path(),
+                    "{\"foods\":[{\"id\":\"minecraft:apple\",\"diet\":\"combat\",\"points\":11}]}");
+        } catch (java.io.IOException error) {
+            throw new IllegalStateException("fixture diet write failed", error);
+        }
+        var cached = ModConfig.getFoodConfig(new ItemStack(Items.APPLE));
+        SOLValheim.Config.common.maxSlots = 2;
+        stomach.MaxItemSlots = 2;
+        require(commands.performPrefixedCommand(console, "solvalheim reload") == 1
+                && DietConfig.get("minecraft:apple").points == 11
+                && ModConfig.getFoodConfig(new ItemStack(Items.APPLE)) != cached,
+                "console reload updates mapping and invalidates food cache");
+        LOG.info("SOL_CONNECTED_SERVER_CASE admin_reload");
+    }
+
     private void seedHud(ValheimFoodData stomach) {
         SOLValheim.Config.common.maxSlots = hudSlots;
         stomach.clear();
@@ -363,12 +405,7 @@ final class ConnectedServerRegression {
                         "HUD case retains server-authored slots");
                 LOG.info("SOL_CONNECTED_SERVER_CASE hud_{}", hudSlots);
                 if (hudSlots == 5) {
-                    // Restore baseline capacity and clear only fixture food.
-                    SOLValheim.Config.common.maxSlots = 2;
-                    stomach.clear();
-                    stomach.MaxItemSlots = 2;
-                    FoodRulesNetworking.send(player);
-                    SOLValheim.syncFoodData(player, stomach);
+                    verifyAdminCommands(stomach);
                     player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
                     phase = 4;
                 } else {

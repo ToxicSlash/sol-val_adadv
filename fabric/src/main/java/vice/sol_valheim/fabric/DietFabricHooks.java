@@ -8,6 +8,8 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -53,14 +55,14 @@ public final class DietFabricHooks {
                     .then(Commands.literal("foodinfo").executes(context -> showFoodInfo(context.getSource().getPlayerOrException())))
                     .then(Commands.literal("clearstomach")
                             .requires(source -> source.hasPermission(2))
-                            .executes(context -> clearStomach(context.getSource().getPlayerOrException(), context.getSource().getPlayerOrException()))
+                            .executes(context -> clearStomach(context.getSource(), context.getSource().getPlayerOrException()))
                             .then(Commands.argument("player", EntityArgument.player())
-                                    .executes(context -> clearStomach(context.getSource().getPlayerOrException(), EntityArgument.getPlayer(context, "player")))))
+                                    .executes(context -> clearStomach(context.getSource(), EntityArgument.getPlayer(context, "player")))))
                     .then(Commands.literal("cleardiet")
                             .requires(source -> source.hasPermission(2))
-                            .executes(context -> clearDiet(context.getSource().getPlayerOrException(), context.getSource().getPlayerOrException()))
+                            .executes(context -> clearDiet(context.getSource(), context.getSource().getPlayerOrException()))
                             .then(Commands.argument("player", EntityArgument.player())
-                                    .executes(context -> clearDiet(context.getSource().getPlayerOrException(), EntityArgument.getPlayer(context, "player")))))
+                                    .executes(context -> clearDiet(context.getSource(), EntityArgument.getPlayer(context, "player")))))
                     .then(Commands.literal("dietaudit")
                             .requires(source -> source.hasPermission(2))
                             .executes(context -> {
@@ -75,7 +77,7 @@ public final class DietFabricHooks {
                             }))
                     .then(Commands.literal("reload")
                             .requires(source -> source.hasPermission(2))
-                            .executes(context -> reloadDiet(context.getSource().getPlayerOrException()))));
+                            .executes(context -> reloadDiet(context.getSource()))));
         });
 
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
@@ -90,19 +92,8 @@ public final class DietFabricHooks {
         });
 
         ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resourceManager, success) -> {
-            if (!success || !DietConfig.reload())
-                return;
-
-            ModConfig.clearRuntimeCaches();
-            ConfigValidator.validateStartup();
-            DietConfig.validateResolvedItems();
-            for (var player : server.getPlayerList().getPlayers()) {
-                var data = ((DietDataAccessor) player).sol_valheim$getDietData();
-                DietSystem.onConfigReload(player, data);
-                FoodRulesNetworking.send(player);
-                DietSync.sendToPlayer(player);
-                SOLValheim.syncFoodData(player, ((PlayerEntityMixinDataAccessor) player).sol_valheim$getFoodData());
-            }
+            if (success)
+                reloadAndSync(server);
         });
 
         // Coalesce transition snapshots at the end of the server tick, after
@@ -183,7 +174,7 @@ public final class DietFabricHooks {
     }
 
     private static String balanceSource(String itemId) {
-        if (SOLValheim.Config.common.foodConfigs.containsKey(itemId))
+        if (SOLValheim.Config.common.foodConfigs != null && SOLValheim.Config.common.foodConfigs.containsKey(itemId))
             return "legacy explicit food config";
         if (SOLValheim.Config.common.foodOverrides != null) {
             for (var override : SOLValheim.Config.common.foodOverrides) {
@@ -202,39 +193,44 @@ public final class DietFabricHooks {
         return "automatically generated values";
     }
 
-    private static int clearStomach(ServerPlayer sender, ServerPlayer target) {
+    private static int clearStomach(CommandSourceStack sender, ServerPlayer target) {
         boolean changed = ConsumptionSystem.clearStomach(target);
-        sender.sendSystemMessage(Component.literal((changed ? "Cleared " : "No active stomach food for ") + target.getScoreboardName())
-                .withStyle(changed ? ChatFormatting.GREEN : ChatFormatting.GRAY));
+        sender.sendSuccess(() -> Component.literal((changed ? "Cleared " : "No active stomach food for ") + target.getScoreboardName())
+                .withStyle(changed ? ChatFormatting.GREEN : ChatFormatting.GRAY), false);
         return changed ? 1 : 0;
     }
 
-    private static int clearDiet(ServerPlayer sender, ServerPlayer target) {
+    private static int clearDiet(CommandSourceStack sender, ServerPlayer target) {
         boolean changed = ConsumptionSystem.clearDiet(target);
-        sender.sendSystemMessage(Component.literal((changed ? "Cleared diet for " : "No active diet for ") + target.getScoreboardName())
-                .withStyle(changed ? ChatFormatting.GREEN : ChatFormatting.GRAY));
+        sender.sendSuccess(() -> Component.literal((changed ? "Cleared diet for " : "No active diet for ") + target.getScoreboardName())
+                .withStyle(changed ? ChatFormatting.GREEN : ChatFormatting.GRAY), false);
         return changed ? 1 : 0;
     }
 
-    private static int reloadDiet(ServerPlayer sender) {
-        if (!DietConfig.reload()) {
-            sender.sendSystemMessage(Component.literal("Failed to reload " + DietConfig.path()).withStyle(ChatFormatting.RED));
+    private static int reloadDiet(CommandSourceStack sender) {
+        if (!reloadAndSync(sender.getServer())) {
+            sender.sendFailure(Component.literal("Failed to reload " + DietConfig.path()));
             return 0;
         }
+        sender.sendSuccess(() -> Component.literal("Reloaded diet mappings and refreshed SOL food caches. Startup balance config still requires its normal config reload/restart.")
+                .withStyle(ChatFormatting.GREEN), false);
+        return 1;
+    }
 
+    /** The explicit command and successful datapack reload share one owner. */
+    private static boolean reloadAndSync(MinecraftServer server) {
+        if (!DietConfig.reload())
+            return false;
         ModConfig.clearRuntimeCaches();
         ConfigValidator.validateStartup();
         DietConfig.validateResolvedItems();
-        var server = sender.getServer();
         for (var player : server.getPlayerList().getPlayers()) {
             DietSystem.onConfigReload(player, ((DietDataAccessor) player).sol_valheim$getDietData());
             FoodRulesNetworking.send(player);
             DietSync.sendToPlayer(player);
             SOLValheim.syncFoodData(player, ((PlayerEntityMixinDataAccessor) player).sol_valheim$getFoodData());
         }
-        sender.sendSystemMessage(Component.literal("Reloaded diet mappings and refreshed SOL food caches. Startup balance config still requires its normal config reload/restart.")
-                .withStyle(ChatFormatting.GREEN));
-        return 1;
+        return true;
     }
 
     private static String formatTicks(int ticks) {

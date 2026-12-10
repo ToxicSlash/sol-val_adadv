@@ -1,0 +1,18 @@
+# SOL Valheim ADADV — development checkpoint & roadmap
+
+## Scope
+Fabric 1.20.1, SOL 1.1.3, dev. Keep registry IDs, existing saves, normal balance, live pack and main untouched. Build Java 17 / Gradle 8.4 / Loom 1.3.349; reduced ModernFix 5.25.2 runtime Java 21 / Loader 0.19.3. Use disposable fixtures and exact installed closure. Shared [runner](https://github.com/ToxicSlash/adadv-cozy-addons/blob/main/docs/DEVHUB_RUNNER_STANDARD.md), [performance](https://github.com/ToxicSlash/adadv-cozy-addons/blob/main/docs/ADADV_PERFORMANCE_STANDARD.md), [troubleshooting](https://github.com/ToxicSlash/adadv-cozy-addons/blob/main/docs/DEVHUB_TROUBLESHOOTING.md).
+
+## Verified gates (reuse matching evidence)
+- Diet: 356 bundled mappings; [data 47066691721](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/47066691721), [farming 46820351405](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/46820351405), [dimensions 47059981357](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/47059981357). Merged Aether owns Deep Aether namespace. [Details](DIET_EXPANSION.md).
+- Core: 3e20e2d, [48228936008](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/48228936008), 22/22 (six stomach, 16 detached player). Malformed NBT, migration, capacity, eligible refresh, creative, cake, purge, offhand honey/container, milk, tick ownership, restore, numeric bounds, packet validation and cache isolation.
+- Connected: 64faa8c, [48245525120](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/48245525120), both phases pass; conflicting settings, apple/reject, interruption, drink, bow/shield, paired timers, restart, dimensions, actual sleep/death/respawn, rule cleanup. Four PNGs and 18 opaque border witnesses, 2–5 meals + drink, varied scale/alignment and third person. [Artifact](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/48245525120/artifacts/16255134440). Pixel checks passed; subjective frame review not done.
+- Legacy tickfix: [48215992274](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/48215992274), installed provider missing; do not repeat without pin. Baseline paired timers pass. Do not remove automatically.
+- Earlier detailed history: [old handoff](https://github.com/ToxicSlash/sol-val_adadv/blob/64faa8c88f94afd77848823eb7ce9c6c33178b83/docs/CURRENT_HANDOFF.md).
+
+## Ordered remaining milestones
+1. Admin commands/reload: console explicit target + permission checks, one reload owner, live client rule/map refresh. Current batch. Verify connected.
+2. Multiplayer/visual: simultaneous two clients with distinct stomach/diet state, private packet recipients, same-JVM reconnect, old/optional peer behavior, GUI hide/inventory/overlays and F3+T resource reload. Reuse prior layout cases; inspect captured frames. Audit handshake bounds.
+3. Correctness/compatibility: stack-dependent foods, utility drinks and placeable/custom KubeJS meals, cache invalidation, owned effects/attributes and max-health interaction with CMOBS/L2/equipment, starvation source, speed semantics; legacy scoreboard/scripts. No rebalance without decision.
+4. Reduced pre-pack gate: targeted stress and matched ModernFix baseline/candidate (startup/reload, first use, idle/active MSPT, frame times, allocations/GC, packet rates, retained memory). Audit eager work and artifacts, optimize demonstrated repeated work; serialize comparative measurements. Document variation, no speedup claims without data.
+5. Disposable actual pack acceptance only after reduced gates: installed exact dependency/config/KubeJS/overlay pins, one SOL, optional legacy comparison if present, gameplay/saves/restart, actual performance. No live writes or main merge.
