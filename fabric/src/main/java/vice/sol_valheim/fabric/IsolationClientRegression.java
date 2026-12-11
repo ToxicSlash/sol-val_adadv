@@ -20,6 +20,7 @@ final class IsolationClientRegression {
     static void register() {
         var probe = new IsolationClientRegression();
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            client.options.keyUse.setDown(false);
             require(probe.phase == 4, "premature disconnect");
             require(ClientFoodRules.current() == null, "remote food rules cleared");
             LOG.info("SOL_ISOLATION_CLIENT_PASS {}", probe.name);

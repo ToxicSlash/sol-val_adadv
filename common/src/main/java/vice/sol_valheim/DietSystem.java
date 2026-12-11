@@ -30,6 +30,7 @@ public final class DietSystem {
     public static final String LEGACY_TIMER_OBJECTIVE = "cmobs.diet.Timer";
 
     private static final Logger LOGGER = LoggerFactory.getLogger("sol_valheim/diet");
+    private static final DietCategory[] CATEGORIES = DietCategory.values();
     private static final Map<String, Attribute> ATTRIBUTE_CACHE = new HashMap<>();
     private static final Set<String> MISSING_ATTRIBUTES = new HashSet<>();
 
@@ -64,7 +65,7 @@ public final class DietSystem {
 
         int before = data.getPoints(category);
         int added = Math.max(1, entry.points);
-        int next = Math.min(DietConfig.maxPoints(), before + added);
+        int next = (int) Math.min(DietConfig.maxPoints(), (long) before + added);
         data.setPoints(category, next);
 
         var cfg = SOLValheim.Config.common.dietSystem;
@@ -90,7 +91,7 @@ public final class DietSystem {
         data.incrementGlobalTimer();
         boolean changed = false;
 
-        for (DietCategory category : DietCategory.values()) {
+        for (DietCategory category : CATEGORIES) {
             int points = data.getPoints(category);
             if (points <= 0)
                 continue;
@@ -124,7 +125,7 @@ public final class DietSystem {
         if (player == null || data == null)
             return;
 
-        for (DietCategory category : DietCategory.values()) {
+        for (DietCategory category : CATEGORIES) {
             int points = Math.min(data.getPoints(category), DietConfig.maxPoints());
             data.setPoints(category, points);
             if (points <= 0) {
@@ -164,7 +165,7 @@ public final class DietSystem {
             return;
 
         int max = DietConfig.maxPoints();
-        for (DietCategory category : DietCategory.values()) {
+        for (DietCategory category : CATEGORIES) {
             Component line = Component.literal(category.singularName + ": ")
                     .withStyle(category.color)
                     .append(Component.literal(data.getPoints(category) + "/" + max).withStyle(ChatFormatting.WHITE));
@@ -173,12 +174,12 @@ public final class DietSystem {
     }
 
     public static void refreshAllEffects(ServerPlayer player, DietData data) {
-        for (DietCategory category : DietCategory.values())
+        for (DietCategory category : CATEGORIES)
             refreshCategory(player, category, data.getPoints(category));
     }
 
     public static void clearEffects(ServerPlayer player) {
-        for (DietCategory category : DietCategory.values()) {
+        for (DietCategory category : CATEGORIES) {
             player.removeEffect(DietEffects.primary(category));
             player.removeEffect(DietEffects.bonus(category));
             refreshAttributes(player, category, 0);
@@ -201,7 +202,7 @@ public final class DietSystem {
     }
 
     private static void refreshEffectDurations(ServerPlayer player, DietData data) {
-        for (DietCategory category : DietCategory.values())
+        for (DietCategory category : CATEGORIES)
             refreshEffectState(player, category, data.getPoints(category));
     }
 
@@ -370,7 +371,7 @@ public final class DietSystem {
         var scoreboard = player.getScoreboard();
         String holder = player.getScoreboardName();
 
-        for (DietCategory category : DietCategory.values()) {
+        for (DietCategory category : CATEGORIES) {
             var objective = scoreboard.getObjective(category.legacyScoreboard);
             if (objective != null)
                 scoreboard.getOrCreatePlayerScore(holder, objective).setScore(data.getPoints(category));

@@ -415,6 +415,23 @@ final class PlayerConsumptionRegression {
             LOG.info("SOL_PLAYER_CASE_PASS food_rules_validation");
             verifyHandshakeCodec();
             LOG.info("SOL_PLAYER_CASE_PASS handshake_codec");
+            var legacyDiet = new net.minecraft.nbt.CompoundTag();
+            legacyDiet.putInt("combat_points", 7);
+            legacyDiet.putInt("combat_decay", 600);
+            legacyDiet.putInt("global_timer", Integer.MAX_VALUE);
+            var restored = vice.sol_valheim.DietData.read(legacyDiet);
+            restored.incrementGlobalTimer();
+            require(restored.getGlobalTimerTicks() == Integer.MAX_VALUE
+                    && restored.getPoints(DietCategory.COMBAT) == 7
+                    && restored.getDecayTicks(DietCategory.COMBAT) == 600,
+                    "legacy diet read and timer saturation");
+            var independent = vice.sol_valheim.DietData.read(restored.save(new net.minecraft.nbt.CompoundTag()));
+            restored.clear();
+            require(!restored.hasAny() && restored.getGlobalTimerTicks() == 0
+                    && independent.getPoints(DietCategory.COMBAT) == 7
+                    && independent.getDecayTicks(DietCategory.COMBAT) == 600,
+                    "diet save roundtrip owns independent primitive state");
+            LOG.info("SOL_PLAYER_CASE_PASS diet_primitive_storage");
             LOG.info("SOL_PLAYER_REGRESSION_PASS");
         } finally {
             SOLValheim.Config.common.maxSlots = slots;

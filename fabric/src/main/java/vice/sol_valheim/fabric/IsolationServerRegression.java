@@ -20,6 +20,7 @@ final class IsolationServerRegression {
     private static final Logger LOG = LoggerFactory.getLogger("sol_valheim/isolation_server");
     private ServerPlayer a, b;
     private int phase;
+    private boolean mealsIssued;
     private long sequenceA, sequenceB;
 
     static boolean enabled() {
@@ -32,6 +33,9 @@ final class IsolationServerRegression {
             SOLValheim.Config.common.maxSlots = 2;
             SOLValheim.Config.common.eatAgainPercentage = 0.05f;
             SOLValheim.Config.common.reEatMinimumSeconds = 0;
+            // Fixture-only grace: loading and scheduling latency must not turn a
+            // recipient-isolation test into an accidental diet-decay test.
+            SOLValheim.Config.common.dietSystem.postEatDecayDelaySeconds = 120;
             ModConfig.clearRuntimeCaches();
             server.overworld().getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, server);
             require(DietConfig.get("minecraft:apple").points == 7
@@ -45,7 +49,6 @@ final class IsolationServerRegression {
             player.setGameMode(GameType.SURVIVAL);
             player.getInventory().clearContent();
             player.getInventory().selected = 0;
-            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(first ? Items.APPLE : Items.BREAD, 2));
             if (first) {
                 probe.a = player;
                 probe.sequenceA = access(player).sol_valheim$getFoodCompletionSequence();
@@ -81,6 +84,13 @@ final class IsolationServerRegression {
         var apple = new ItemStack(Items.APPLE);
         var bread = new ItemStack(Items.BREAD);
         if (phase == 0) {
+            if (!mealsIssued) {
+                a.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.APPLE, 2));
+                b.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BREAD, 2));
+                mealsIssued = true;
+                LOG.info("SOL_ISOLATION_MEALS_ISSUED");
+                return;
+            }
             if (a.getInventory().selected != 1 || b.getInventory().selected != 1) return;
             require(sa.ItemEntries.size() == 1 && sa.getEatenFood(apple) != null
                     && sb.ItemEntries.size() == 1 && sb.getEatenFood(bread) != null,
@@ -88,6 +98,10 @@ final class IsolationServerRegression {
             require(access(a).sol_valheim$getFoodCompletionSequence() == sequenceA + 1
                     && access(b).sol_valheim$getFoodCompletionSequence() == sequenceB + 1,
                     "one completion per player");
+            LOG.info("SOL_ISOLATION_DIET A combat={} building={} decay={} B combat={} building={} decay={}",
+                    diet(a).getPoints(DietCategory.COMBAT), diet(a).getPoints(DietCategory.BUILDING),
+                    diet(a).getDecayTicks(DietCategory.COMBAT), diet(b).getPoints(DietCategory.COMBAT),
+                    diet(b).getPoints(DietCategory.BUILDING), diet(b).getDecayTicks(DietCategory.BUILDING));
             require(diet(a).getPoints(DietCategory.COMBAT) == 7 && diet(b).getPoints(DietCategory.BUILDING) == 4
                     && diet(a).getPoints(DietCategory.BUILDING) == 0 && diet(b).getPoints(DietCategory.COMBAT) == 0,
                     "distinct diet points");

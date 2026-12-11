@@ -1,5 +1,5 @@
-# SOL Valheim · dev · release readiness
-- **Stage and goal** — stable modpack-ready Fabric 1.20.1 release; resolve multiplayer isolation and installed compatibility risks, not optional polish.
-- **Accepted** — [6f2d69b / 48486625135](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/48486625135): handshake codec and core pass; prior lifecycle/HUD/admin evidence retained.
-- **Next and done when** — two real clients eat different meals; console clears A while B retains food/diet and both observe private snapshots. New focused `diet-runtime.yml` suite `connected-isolation`; require `SOL_ISOLATION_FIXTURE_PASS`. Then compatibility and pre-pack performance.
-- **Scope and reference** — no live pack/main changes; preserve saves, IDs and balance. Legacy tickfix absent; exact pin needed. [Feature history](DEVELOPMENT.md#server-food-rules-and-client-session) · [runner](https://github.com/ToxicSlash/adadv-cozy-addons/blob/main/docs/DEVHUB_RUNNER_STANDARD.md) · [performance](https://github.com/ToxicSlash/adadv-cozy-addons/blob/main/docs/ADADV_PERFORMANCE_STANDARD.md).
+# SOL Valheim · dev · release readiness (runners offline)
+- **Stage and goal** — stable modpack-ready release; continue source/logic checks without DevHub launches.
+- **Accepted** — [6f2d69b / 48486625135](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/48486625135): core/handshake pass. [48487913082](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/48487913082): compile and both own-meal snapshots pass; distinct diet assertion failed, likely decay during staggered launch.
+- **Next and done when** — synchronized fixture meals, explicit decay grace, primitive diet timers. Offline Java stub check passed; runtime pending. When online, run `connected-isolation` and core once; inspect new diet markers. No manual dispatch now.
+- **Scope and reference** — preserve IDs/saves/balance; no main/live writes. [Feature history](DEVELOPMENT.md) · [runner](https://github.com/ToxicSlash/adadv-cozy-addons/blob/main/docs/DEVHUB_RUNNER_STANDARD.md) · [performance](https://github.com/ToxicSlash/adadv-cozy-addons/blob/main/docs/ADADV_PERFORMANCE_STANDARD.md).
