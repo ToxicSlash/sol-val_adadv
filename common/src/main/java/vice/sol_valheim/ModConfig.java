@@ -32,11 +32,13 @@ public class ModConfig extends PartitioningSerializer.GlobalData {
     // AutoConfig GlobalData reflects declared fields as configuration partitions.
     // Keep runtime state out of that class; initialize only on first cache use.
     private static final class RuntimeFoodCache {
-        private static final Map<String, Common.FoodConfig> ENTRIES = new ConcurrentHashMap<>();
+        private static volatile Map<ResourceLocation, Common.FoodConfig> ENTRIES = new ConcurrentHashMap<>();
     }
 
     public static void clearRuntimeCaches() {
-        RuntimeFoodCache.ENTRIES.clear();
+        // Retire the whole cache. An in-flight integrated-client lookup can
+        // finish using the old map, but cannot publish into the new generation.
+        RuntimeFoodCache.ENTRIES = new ConcurrentHashMap<>();
     }
 
     public static Common.FoodConfig getFoodConfig(ItemStack stack) {
@@ -51,7 +53,7 @@ public class ModConfig extends PartitioningSerializer.GlobalData {
     }
 
     private static Common.FoodConfig resolveFoodConfig(ItemStack stack, Common common,
-                                                       Map<String, Common.FoodConfig> cache, boolean remote) {
+                                                       Map<ResourceLocation, Common.FoodConfig> cache, boolean remote) {
         if (stack == null || stack.isEmpty() || common == null)
             return null;
 
@@ -64,11 +66,12 @@ public class ModConfig extends PartitioningSerializer.GlobalData {
         if (registryName == null)
             return null;
 
-        String registry = registryName.toString();
-        var cached = cache.get(registry);
+        var cached = cache.get(registryName);
         if (cached != null)
             return cached;
 
+        // Convert to a string only when matching configured rules on a miss.
+        String registry = registryName.toString();
         Common.FoodConfig existing = common.foodConfigs == null ? null : common.foodConfigs.get(registry);
         Common.FoodConfig result = existing != null ? new Common.FoodConfig(existing) : generateFoodConfig(stack, registry, isDrink);
         if (result == null)
@@ -78,8 +81,8 @@ public class ModConfig extends PartitioningSerializer.GlobalData {
         applyFoodOverride(registry, result, common);
         if (remote)
             result.effectiveCommon = common;
-        cache.put(registry, result);
-        return result;
+        var previous = cache.putIfAbsent(registryName, result);
+        return previous == null ? result : previous;
     }
 
     private static Common.FoodConfig generateFoodConfig(ItemStack stack, String registry, boolean isDrink) {

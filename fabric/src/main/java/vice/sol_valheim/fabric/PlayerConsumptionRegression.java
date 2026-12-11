@@ -432,6 +432,24 @@ final class PlayerConsumptionRegression {
                     && independent.getDecayTicks(DietCategory.COMBAT) == 600,
                     "diet save roundtrip owns independent primitive state");
             LOG.info("SOL_PLAYER_CASE_PASS diet_primitive_storage");
+            var beforeReload = ModConfig.getFoodConfig(new ItemStack(Items.APPLE));
+            var originalOverrides = common.foodOverrides;
+            try {
+                var rule = new ModConfig.Common.FoodOverride();
+                rule.id = "minecraft:apple";
+                rule.nutrition = 37;
+                common.foodOverrides = new java.util.ArrayList<>();
+                common.foodOverrides.add(rule);
+                ModConfig.clearRuntimeCaches();
+                var afterReload = ModConfig.getFoodConfig(new ItemStack(Items.APPLE));
+                require(afterReload != beforeReload && afterReload.nutrition == 37
+                        && ModConfig.getFoodConfig(new ItemStack(Items.APPLE)) == afterReload,
+                        "reload publishes fresh canonical derived config");
+            } finally {
+                common.foodOverrides = originalOverrides;
+                ModConfig.clearRuntimeCaches();
+            }
+            LOG.info("SOL_PLAYER_CASE_PASS local_cache_reload");
             LOG.info("SOL_PLAYER_REGRESSION_PASS");
         } finally {
             SOLValheim.Config.common.maxSlots = slots;

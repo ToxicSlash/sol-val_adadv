@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import java.util.Map;
+import net.minecraft.resources.ResourceLocation;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** Client-only remote balance snapshot. Never writes the local AutoConfig object. */
@@ -16,7 +17,7 @@ public final class ClientFoodRules {
             "reEatMinimumSeconds", "drinkSlotFoodEffectivenessBonus", "respawnGracePeriod",
             "namespaceFoodRules", "foodOverrides", "foodConfigs"
     };
-    public record State(ModConfig.Common rules, Map<String, ModConfig.Common.FoodConfig> cache) {}
+    public record State(ModConfig.Common rules, Map<ResourceLocation, ModConfig.Common.FoodConfig> cache) {}
     private static volatile State remote;
     private static long generation;
 
