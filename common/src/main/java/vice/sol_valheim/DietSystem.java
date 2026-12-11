@@ -280,7 +280,9 @@ public final class DietSystem {
 
         UUID uuid = UUID.fromString(uuidString);
         var existing = instance.getModifier(uuid);
-        if (Math.abs(amount) < 0.0000001) {
+        // Only our fixed UUID may be removed. Malformed balance must not
+        // install non-finite values or leave a previous owned modifier active.
+        if (!Double.isFinite(amount) || Math.abs(amount) < 0.0000001) {
             if (existing != null)
                 instance.removeModifier(uuid);
             return;

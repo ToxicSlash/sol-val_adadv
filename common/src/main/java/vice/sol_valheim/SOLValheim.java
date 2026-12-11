@@ -102,7 +102,10 @@ public class SOLValheim
                 if (eff == null)
                     continue;
 
-                float effectDurationSeconds = config.getTime() * Math.max(0f, Math.min(1f, effect.duration)) / 20f;
+                int activeTicks = FoodEffectRules.activeTicks(config.getTime(), effect.duration);
+                if (activeTicks == 0)
+                    continue;
+                float effectDurationSeconds = activeTicks / 20f;
                 int minutesPart = (int) (effectDurationSeconds / 60);
                 int secondsPart = (int) (effectDurationSeconds % 60);
                 String text = (eff.isBeneficial() ? "★ " : "❌ ")

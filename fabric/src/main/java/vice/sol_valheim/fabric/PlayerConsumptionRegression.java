@@ -450,6 +450,48 @@ final class PlayerConsumptionRegression {
                 ModConfig.clearRuntimeCaches();
             }
             LOG.info("SOL_PLAYER_CASE_PASS local_cache_reload");
+            require(vice.sol_valheim.FoodEffectRules.activeTicks(6000, 0.5f) == 3000
+                    && vice.sol_valheim.FoodEffectRules.activeTicks(6000, Float.NaN) == 0
+                    && vice.sol_valheim.FoodEffectRules.amplifier(Integer.MIN_VALUE) == 0,
+                    "food effect timing and malformed level");
+            require(!vice.sol_valheim.FoodEffectRules.shouldRefresh(0, 2, 1)
+                    && !vice.sol_valheim.FoodEffectRules.shouldRefresh(0, 0, -1)
+                    && vice.sol_valheim.FoodEffectRules.shouldRefresh(0, 0, 29)
+                    && vice.sol_valheim.FoodEffectRules.shouldRefresh(2, 0, 80),
+                    "preserve stronger and infinite effects, refresh eligible food effect");
+            var externalPlayer = new FixturePlayer(server);
+            var maxHealth = externalPlayer.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+            var attack = externalPlayer.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+            require(maxHealth != null && attack != null, "attribute fixture available");
+            var externalHealth = new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                    "fixture_equipment_health", 4.0, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION);
+            var externalAttack = new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                    "fixture_equipment_attack", 2.0, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION);
+            maxHealth.addTransientModifier(externalHealth);
+            attack.addTransientModifier(externalAttack);
+            externalPlayer.eat(server.overworld(), new ItemStack(Items.APPLE));
+            require(maxHealth.getModifier(externalHealth.getId()) == externalHealth
+                    && Math.abs(maxHealth.getValue() - maxHealth.getBaseValue() - 4.0) < 0.001,
+                    "food max-health refresh preserves independent equipment modifier");
+            var externalDiet = ((DietDataAccessor) (ServerPlayer) externalPlayer).sol_valheim$getDietData();
+            externalDiet.setPoints(DietCategory.COMBAT, 5);
+            externalDiet.setDecayTicks(DietCategory.COMBAT, 600);
+            vice.sol_valheim.DietSystem.refreshAllEffects(externalPlayer, externalDiet);
+            double oldDamage = common.dietBlessings.warriorsAttackDamage;
+            try {
+                var ownId = UUID.fromString("cb515903-6df7-4367-88f2-2b9e49bf78af");
+                require(attack.getModifier(ownId) != null, "diet modifier present before invalid balance");
+                common.dietBlessings.warriorsAttackDamage = Double.NaN;
+                vice.sol_valheim.DietSystem.refreshAllEffects(externalPlayer, externalDiet);
+                require(attack.getModifier(ownId) == null
+                        && attack.getModifier(externalAttack.getId()) == externalAttack
+                        && Double.isFinite(attack.getValue()),
+                        "invalid diet balance removes only owned modifier");
+            } finally {
+                common.dietBlessings.warriorsAttackDamage = oldDamage;
+                vice.sol_valheim.DietSystem.purge(externalPlayer, externalDiet, false);
+            }
+            LOG.info("SOL_PLAYER_CASE_PASS effect_attribute_ownership");
             LOG.info("SOL_PLAYER_REGRESSION_PASS");
         } finally {
             SOLValheim.Config.common.maxSlots = slots;

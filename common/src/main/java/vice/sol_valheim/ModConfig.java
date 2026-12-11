@@ -403,9 +403,9 @@ public class ModConfig extends PartitioningSerializer.GlobalData {
                     return null;
 
                 #if PRE_CURRENT_MC_1_19_2
-                return Registry.MOB_EFFECT.get(id);
+                return Registry.MOB_EFFECT.getOptional(id).orElse(null);
                 #elif POST_CURRENT_MC_1_20_1
-                return BuiltInRegistries.MOB_EFFECT.get(id);
+                return BuiltInRegistries.MOB_EFFECT.getOptional(id).orElse(null);
                 #endif
             }
         }

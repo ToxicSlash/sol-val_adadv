@@ -16,6 +16,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import vice.sol_valheim.ConsumptionSystem;
+import vice.sol_valheim.FoodEffectRules;
 import vice.sol_valheim.ModConfig;
 import vice.sol_valheim.SOLValheim;
 import vice.sol_valheim.ValheimFoodData;
@@ -202,14 +203,17 @@ public abstract class PlayerEntityMixin extends LivingEntity implements PlayerEn
             if (mobEffect == null)
                 continue;
 
-            float fractionActive = Math.max(0f, Math.min(1f, effectCfg.duration));
-            int threshold = (int) (totalTime * fractionActive);
-            if (ticksLeft < totalTime - threshold)
+            int threshold = FoodEffectRules.activeTicks(totalTime, effectCfg.duration);
+            if (threshold == 0 || ticksLeft < totalTime - threshold)
                 continue;
 
-            int amplifier = Math.max(effectCfg.amplifier - 1, 0);
+            int amplifier = FoodEffectRules.amplifier(effectCfg.amplifier);
             MobEffectInstance current = player.getEffect(mobEffect);
-            if (current == null || current.getAmplifier() != amplifier || current.getDuration() < 30) {
+            // Leave stronger or infinite equal-strength external effects alone.
+            // Never remove a vanilla effect whose source cannot be identified.
+            if (FoodEffectRules.shouldRefresh(amplifier,
+                    current == null ? -1 : current.getAmplifier(),
+                    current == null ? 0 : current.getDuration())) {
                 player.addEffect(new MobEffectInstance(
                         mobEffect,
                         80,
