@@ -1,5 +1,9 @@
-# SOL Valheim · dev · release readiness (runners offline)
-- **Stage and goal** — stable modpack-ready release; offline source/logic work only.
-- **Accepted** — [6f2d69b / 48486625135](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/48486625135): core/handshake pass; isolation own-meal passed, diet assertion failed [48487913082](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/48487913082).
-- **Next and done when** — offline batches: synchronized isolation, primitive diet timers, atomic cache, food effect precedence and finite blessing modifiers. Java effect helper: 673 assertions pass; actual Minecraft pending. When online run core and `connected-isolation` once; verify new markers, then installed compatibility/performance.
-- **Scope and reference** — no dispatch, no main/live changes; preserve saves, IDs and ordinary balance. [Feature history](DEVELOPMENT.md#stomach-consumption-and-save-lifecycle) · [runner](https://github.com/ToxicSlash/adadv-cozy-addons/blob/main/docs/DEVHUB_RUNNER_STANDARD.md) · [performance](https://github.com/ToxicSlash/adadv-cozy-addons/blob/main/docs/ADADV_PERFORMANCE_STANDARD.md).
+# SOL Valheim · dev · functional release
+
+**Stage.** Qualify the full food and diet loop with the installed providers. HUD state must be correct and readable.
+
+**Accepted.** [Reduced core and handshake](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/48486625135) and the connected own-meal witness. The [diet isolation assertion](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/48487913082) failed before subsequent fixes. Food-effect helpers passed offline assertions.
+
+**Next and done when.** Run the affected connected isolation, diet/effect ownership and session lifecycle paths on the current build when the runner is available. Check external effect preservation, reconnect and restart. Profile repeated food lookups and sync, then verify the installed rules and HUD. Carry forward matching gameplay passes and defer visual fine tuning.
+
+**References.** [Goals](../README.md) · [Milestones and evidence](DEVELOPMENT.md#scope-and-milestone-order)

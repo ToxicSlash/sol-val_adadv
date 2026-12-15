@@ -2,10 +2,10 @@
 
 ## Scope and milestone order
 Priority: a stable release ready for target modpack use; defer optional polish and redundant checks. Fabric 1.20.1, SOL 1.1.3, dev. Preserve IDs, saves, balance; no live pack/main changes. Build Java 17 / Gradle 8.4 / Loom 1.3.349; reduced runtime Java 21 / Loader 0.19.3 / ModernFix 5.25.2. Exact disposable provider closure; [runner](https://github.com/ToxicSlash/adadv-cozy-addons/blob/main/docs/DEVHUB_RUNNER_STANDARD.md), [performance](https://github.com/ToxicSlash/adadv-cozy-addons/blob/main/docs/ADADV_PERFORMANCE_STANDARD.md), [troubleshooting](https://github.com/ToxicSlash/adadv-cozy-addons/blob/main/docs/DEVHUB_TROUBLESHOOTING.md).
-1. Finish multiplayer isolation and remaining credible login/session risks. Carry forward passed gameplay/HUD foundation evidence.
-2. Resolve actual pack compatibility and ownership: stack-dependent food, utility drinks, custom/placeable meals, attributes/effects, legacy script overlap. Review only credible remaining risks; avoid repeating stable features.
-3. At reduced pre-pack milestone, audit repeated work, startup/reload and sync, measure affected player-facing costs with matched ModernFix inputs; targeted stress for credible risks.
-4. Disposable installed-pack gate: actual config/KubeJS/overlay/provider pins, one SOL implementation, gameplay/save lifecycle and relevant performance. No main merge or live writes.
+1. Qualify the full existing loop of food consumption, stomach slots and timers, diet and blessings, effect ownership, saved state and HUD. Carry forward accepted gameplay and HUD evidence. Verify the affected connected diet isolation and session paths after the offline fixes, including reconnect and restart.
+2. Verify installed ownership with actual config, KubeJS, overlays and providers. Cover stack-dependent food, drinks and custom/placeable meals where their paths differ. Preserve external attributes and effects and use one SOL consumption/effect implementation.
+3. Apply release optimisation to repeated food lookups, timers, dirty or event-driven sync and on-demand client resources where practical. Keep required validation and authoritative data eager. Use matched pinned ModernFix inputs and relevant public hooks, measuring only what can change the shipping decision.
+4. In the authorised disposable pack, accept remaining installed gameplay, lifecycle and performance gaps. Defer visual and HUD polish until the stable release.
 
 ## Feature history
 
