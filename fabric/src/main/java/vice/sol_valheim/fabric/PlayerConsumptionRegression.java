@@ -128,6 +128,49 @@ final class PlayerConsumptionRegression {
         }
     }
 
+    /** Actual legacy config and installed food JARs, no fixture balance edits. */
+    static void runInstalledConfig(MinecraftServer server) {
+        var common = SOLValheim.Config.common;
+        require(common != null && common.dietSystem != null && common.dietBlessings != null
+                && common.foodConfigs != null && common.foodOverrides != null
+                && common.namespaceFoodRules != null, "legacy config retains fields and receives new defaults");
+        require(common.maxSlots >= 2 && common.maxSlots <= 5, "installed stomach capacity supported");
+        require(!DietConfig.toJson().isBlank() && DietConfig.get("minecraft:apple") != null,
+                "diet mappings loaded or created on legacy configuration");
+        LOG.info("SOL_INSTALLED_CONFIG_CASE legacy_rules slots={} legacyOverrides={} exactOverrides={} dietMax={}",
+                common.maxSlots, common.foodConfigs.size(), common.foodOverrides.size(), DietConfig.maxPoints());
+        for (String id : new String[]{"minecraft:golden_apple", "farmersdelight:stuffed_potato", "mynethersdelight:cooked_loin"}) {
+            var itemId = new net.minecraft.resources.ResourceLocation(id);
+            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(itemId);
+            require(item != Items.AIR && item.isEdible(), "installed food registered: " + id);
+            var stack = new ItemStack(item, 2);
+            var food = ModConfig.getFoodConfig(stack);
+            var mapping = DietConfig.get(id);
+            require(food != null && food.getTime() > 0 && mapping != null && mapping.category() != null,
+                    "installed food and diet rules: " + id);
+            var player = new FixturePlayer(server);
+            var accessor = (PlayerEntityMixinDataAccessor) (ServerPlayer) player;
+            var stomach = accessor.sol_valheim$getFoodData();
+            var diet = ((DietDataAccessor) (ServerPlayer) player).sol_valheim$getDietData();
+            long before = accessor.sol_valheim$getFoodCompletionSequence();
+            player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+            player.startUsingItem(InteractionHand.MAIN_HAND);
+            require(player.isUsingItem(), "installed food starts normal use: " + id);
+            player.finishUse();
+            require(accessor.sol_valheim$getFoodCompletionSequence() == before + 1
+                    && stomach.getEatenFood(new ItemStack(item)) != null
+                    && diet.getPoints(mapping.category()) == Math.min(DietConfig.maxPoints(), Math.max(1, mapping.points)),
+                    "one real food completion and exact mapped diet award: " + id);
+            if (item == Items.GOLDEN_APPLE)
+                require(player.hasEffect(net.minecraft.world.effect.MobEffects.ABSORPTION)
+                        && player.hasEffect(net.minecraft.world.effect.MobEffects.REGENERATION),
+                        "native golden apple effects survive SOL");
+            LOG.info("SOL_INSTALLED_CONFIG_CASE {} points={} nutrition={} duration={}", id,
+                    diet.getPoints(mapping.category()), food.nutrition, food.getTime());
+        }
+        LOG.info("SOL_INSTALLED_CONFIG_PASS");
+    }
+
     static void run(MinecraftServer server) {
         int slots = SOLValheim.Config.common.maxSlots;
         try {

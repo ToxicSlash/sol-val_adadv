@@ -159,9 +159,46 @@ def read_rows(log, offset):
         return offset, []
     return offset + last + 1, data[:last+1].decode("utf-8", errors="replace").splitlines()
 
-def run_fixture(distribution, selected, suite):
+def stage_legacy_config(instance, root):
+    source = instance / "config" / "sol_valheim"
+    dest = root / "config" / "sol_valheim"
+    dest.mkdir(parents=True)
+    for name in ("common.json5", "client.json5", "diets.json"):
+        path = source / name
+        if name == "diets.json" and not path.exists():
+            print("SOL_LEGACY_CONFIG diet absent; exercise bundled creation", flush=True)
+            continue
+        if not path.is_file() or path.is_symlink() or path.stat().st_size > 4 * 1024 * 1024:
+            raise RuntimeError("Missing or invalid installed SOL config: " + name)
+        digest = fingerprint(path)
+        shutil.copy2(path, dest / name)
+        if digest != fingerprint(dest / name):
+            raise RuntimeError("Legacy SOL config staging hash mismatch")
+        print("SOL_LEGACY_CONFIG", name, digest.hex(), flush=True)
+    # Report allowlisted ownership signals, not raw script contents.
+    script = instance / "kubejs" / "server_scripts" / "food_buffs.js"
+    if script.is_file() and not script.is_symlink() and script.stat().st_size <= 4 * 1024 * 1024:
+        text = script.read_text(encoding="utf-8-sig")
+        patterns = {
+            "events": r"(?:ItemEvents|PlayerEvents|ServerEvents|EntityEvents)\.[A-Za-z_]+",
+            "scoreboard_ops": r"scoreboard\s+players\s+(?:add|remove|set|reset|operation|get)",
+            "diet_objectives": r"cmobs\.diet\.[A-Za-z_]+",
+            "effect_commands": r"\beffect\s+(?:give|clear)\b",
+            "command_calls": r"\b(?:runCommandSilent|runCommand|scheduleInTicks)\b",
+        }
+        print("SOL_LEGACY_SCRIPT", json.dumps({
+            "sha256": fingerprint(script).hex(),
+            "signals": {key: sorted(set(re.findall(pattern, text))) for key, pattern in patterns.items()}
+        }), flush=True)
+    else:
+        print("SOL_LEGACY_SCRIPT absent or not eligible; not executed", flush=True)
+
+
+def run_fixture(distribution, selected, suite, instance=None):
     with tempfile.TemporaryDirectory(prefix="sol-diet-", dir=os.environ.get("RUNNER_TEMP")) as directory:
         root = Path(directory)
+        if suite == "installed-config":
+            stage_legacy_config(instance, root)
         mods = root / "mods"
         mods.mkdir()
         shutil.copy2(distribution, mods / "sol.jar")
@@ -190,7 +227,7 @@ def run_fixture(distribution, selected, suite):
             raise RuntimeError(f"SOL_FIXTURE_BLOCKED: only {available:.1f} GiB free; need 7 GiB for 3 GiB heap and headroom")
         print("SOL_FIXTURE_START available_GiB=", available, flush=True)
         with log.open("wb") as output:
-            proc = subprocess.Popen(["java", "-Xmx3G", *(["-Dsol_valheim.playerRegression=true", "-Dsol_valheim.stomachRegression=true"] if suite == "core" else ["-Dsol_valheim.stomachRegression=true"] if suite == "stomach" else []), "-jar", "launch.jar", "nogui"], cwd=root,
+            proc = subprocess.Popen(["java", "-Xmx3G", *(["-Dsol_valheim.playerRegression=true", "-Dsol_valheim.stomachRegression=true"] if suite == "core" else ["-Dsol_valheim.stomachRegression=true"] if suite == "stomach" else ["-Dsol_valheim.installedConfigRegression=true"] if suite == "installed-config" else []), "-jar", "launch.jar", "nogui"], cwd=root,
                                     stdin=subprocess.PIPE, stdout=output, stderr=subprocess.STDOUT)
             offset, ready, sent, summary, errors = 0, False, False, None, []
             rows, missing = {}, set()
@@ -201,7 +238,7 @@ def run_fixture(distribution, selected, suite):
                 while time.monotonic() < deadline:
                     offset, lines = read_rows(log, offset)
                     for line in lines:
-                        if any(marker in line for marker in ("SOL_PLAYER_CASE_PASS", "SOL_PLAYER_REGRESSION_PASS", "SOL_STOMACH_CASE_PASS", "SOL_STOMACH_REGRESSION_PASS")):
+                        if any(marker in line for marker in ("SOL_PLAYER_CASE_PASS", "SOL_PLAYER_REGRESSION_PASS", "SOL_STOMACH_CASE_PASS", "SOL_STOMACH_REGRESSION_PASS", "SOL_INSTALLED_CONFIG_CASE", "SOL_INSTALLED_CONFIG_PASS")):
                             print(line, flush=True)
                         if re.search(r"Done \([0-9.]+s\)! For help", line):
                             ready = True
@@ -249,6 +286,13 @@ def run_fixture(distribution, selected, suite):
                             raise RuntimeError("Missing stomach regression witness: " + marker)
                     if "SOL_STOMACH_REGRESSION_PASS" not in content:
                         raise RuntimeError("Stomach regression did not complete")
+                if suite == "installed-config":
+                    content = log.read_text(encoding="utf-8", errors="replace")
+                    for marker in ("legacy_rules", "minecraft:golden_apple", "farmersdelight:stuffed_potato", "mynethersdelight:cooked_loin"):
+                        if "SOL_INSTALLED_CONFIG_CASE " + marker not in content:
+                            raise RuntimeError("Missing installed-config gameplay witness: " + marker)
+                    if "SOL_INSTALLED_CONFIG_PASS" not in content:
+                        raise RuntimeError("Installed config regression did not complete")
                 expected = set(TARGETS) if suite == "farming" else DIMENSION_FOOD_PROVIDERS if suite == "dimensions" else set()
                 found = {key.split(":")[0] for key, row in rows.items() if row["kind"] in {"edible", "drink", "custom_eat", "vanilla_cake"}}
                 if expected - found:
@@ -256,6 +300,8 @@ def run_fixture(distribution, selected, suite):
                 witnesses = ("minecraft:apple", "farmersdelight:stuffed_potato", "mynethersdelight:cooked_loin") if suite == "farming" else ("minecraft:apple", "aether:blue_berry", "deep_aether:cooked_quail", "phantasm:behemoth_steak", "netherexp:cooked_hogham", "galosphere:salted_jerky")
                 if suite in ("core", "stomach"):
                     witnesses = ("minecraft:apple",)
+                elif suite == "installed-config":
+                    witnesses = ("minecraft:apple", "farmersdelight:stuffed_potato", "mynethersdelight:cooked_loin")
                 for id in witnesses:
                     row = rows.get(id)
                     if not row or row["state"] != "mapped" or not row["item_edible"] or not row.get("feature_enabled"):
@@ -285,14 +331,14 @@ def run_fixture(distribution, selected, suite):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("distribution", type=Path)
-    parser.add_argument("--suite", choices=("farming", "dimensions", "core", "stomach"), default="farming")
+    parser.add_argument("--suite", choices=("farming", "dimensions", "core", "stomach", "installed-config"), default="farming")
     args = parser.parse_args()
     instance = next((path for path in instance_paths() if (path / "mods").is_dir()), None)
     if instance is None:
         raise RuntimeError("Installed pack unavailable; set ADADV_INSTANCE_PATH on visual runner")
     distribution = find_distribution(args.distribution)
     providers = inventory(instance)
-    targets = TARGETS if args.suite == "farming" else DIMENSIONS if args.suite == "dimensions" else ()
+    targets = TARGETS if args.suite == "farming" else DIMENSIONS if args.suite == "dimensions" else ("farmersdelight", "mynethersdelight") if args.suite == "installed-config" else ()
     # The installed custom Aether build may incorporate Deep Aether resources
     # without exposing a separate Fabric mod ID. Do not fabricate a dependency
     # alias: stage real metadata providers and verify the merged namespace.
@@ -316,7 +362,7 @@ def main():
     print("SOL_FIXTURE_SUITE", args.suite, "targets=", targets, "jars=", len(selected), flush=True)
     if len(selected) > 50:
         raise RuntimeError("Unexpectedly large reduced dependency closure: " + str(len(selected)))
-    run_fixture(distribution, selected, args.suite)
+    run_fixture(distribution, selected, args.suite, instance)
 
 if __name__ == "__main__":
     main()

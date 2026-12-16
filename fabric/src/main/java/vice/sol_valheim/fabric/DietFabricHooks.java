@@ -87,6 +87,8 @@ public final class DietFabricHooks {
                 StomachRegression.run();
             if (Boolean.getBoolean("sol_valheim.playerRegression"))
                 PlayerConsumptionRegression.run(server);
+            if (Boolean.getBoolean("sol_valheim.installedConfigRegression"))
+                PlayerConsumptionRegression.runInstalledConfig(server);
             if (Boolean.getBoolean("sol_valheim.dietAudit"))
                 DietRegistryAudit.run(server);
         });
