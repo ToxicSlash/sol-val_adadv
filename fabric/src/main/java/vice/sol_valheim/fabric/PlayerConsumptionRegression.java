@@ -168,7 +168,108 @@ final class PlayerConsumptionRegression {
             LOG.info("SOL_INSTALLED_CONFIG_CASE {} points={} nutrition={} duration={}", id,
                     diet.getPoints(mapping.category()), food.nutrition, food.getTime());
         }
+        // The old KubeJS script is absent from this disposable runtime, including
+        // its scoreboard objectives. Exercise both native tiers and the purge via food.
+        var nativePlayer = new FixturePlayer(server);
+        var nativeDiet = ((DietDataAccessor) (ServerPlayer) nativePlayer).sol_valheim$getDietData();
+        for (var category : DietCategory.values())
+            require(nativePlayer.getScoreboard().getObjective(category.legacyScoreboard) == null,
+                    "native-only fixture has no legacy diet objectives");
+        require(nativePlayer.getScoreboard().getObjective(vice.sol_valheim.DietSystem.LEGACY_TIMER_OBJECTIVE) == null,
+                "native-only fixture has no legacy timer objective");
+        nativePlayer.eat(server.overworld(), new ItemStack(Items.GOLDEN_APPLE));
+        int first = Math.min(DietConfig.maxPoints(), DietConfig.get("minecraft:golden_apple").points);
+        require(nativeDiet.getPoints(DietCategory.COMBAT) == first
+                && nativePlayer.hasEffect(DietEffects.primary(DietCategory.COMBAT)),
+                "native food grants first blessing without legacy script");
+        nativePlayer.eat(server.overworld(), new ItemStack(Items.ENCHANTED_GOLDEN_APPLE));
+        int total = Math.min(DietConfig.maxPoints(), first + DietConfig.get("minecraft:enchanted_golden_apple").points);
+        require(nativeDiet.getPoints(DietCategory.COMBAT) == total
+                && total >= DietConfig.bonusAtPoints()
+                && nativePlayer.getEffect(DietEffects.primary(DietCategory.COMBAT)).getAmplifier() == 1
+                && nativePlayer.hasEffect(DietEffects.bonus(DietCategory.COMBAT)),
+                "native food grants greater blessing without legacy script");
+        nativePlayer.eat(server.overworld(), new ItemStack(Items.ROTTEN_FLESH));
+        require(!nativeDiet.hasAny() && !nativePlayer.hasEffect(DietEffects.primary(DietCategory.COMBAT))
+                && !nativePlayer.hasEffect(DietEffects.bonus(DietCategory.COMBAT)),
+                "native rotten flesh clears both blessings without legacy script");
+        LOG.info("SOL_INSTALLED_CONFIG_CASE native_only_blessings first={} greater={} purge=true", first, total);
         LOG.info("SOL_INSTALLED_CONFIG_PASS");
+    }
+
+
+    private record NativeModifier(String attribute, String uuid, double ordinary, double greater,
+                                  net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation operation) {}
+
+    private static void checkNativeModifier(ServerPlayer player, NativeModifier expected, double amount) {
+        var id = new net.minecraft.resources.ResourceLocation(expected.attribute());
+        var attribute = net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE.getOptional(id)
+                .orElseThrow(() -> new IllegalStateException("Installed attribute not registered: " + id));
+        var instance = player.getAttribute(attribute);
+        require(instance != null, "Installed attribute not attached to player: " + id);
+        var modifier = instance.getModifier(UUID.fromString(expected.uuid()));
+        if (Math.abs(amount) < 0.0000001) {
+            require(modifier == null, "No inactive diet modifier on " + id);
+        } else {
+            require(modifier != null && Math.abs(modifier.getAmount() - amount) < 0.0000001
+                    && modifier.getOperation() == expected.operation(),
+                    "Exact native diet modifier on " + id + " expected " + amount);
+        }
+    }
+
+    static void runInstalledAttributes(MinecraftServer server) {
+        var cfg = SOLValheim.Config.common.dietBlessings;
+        var add = net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION;
+        var multiply = net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.MULTIPLY_BASE;
+        var modifiers = java.util.Map.of(
+                DietCategory.COMBAT, java.util.List.of(
+                        new NativeModifier("minecraft:generic.attack_damage", "cb515903-6df7-4367-88f2-2b9e49bf78af", cfg.warriorsAttackDamage, 2 * cfg.warriorsAttackDamage, add),
+                        new NativeModifier("minecraft:generic.attack_speed", "9ee97a37-9f0c-46db-8c9d-ea64b7fa4f7a", cfg.warriorsAttackSpeed, 2 * cfg.warriorsAttackSpeed, add),
+                        new NativeModifier("zenith_attributes:healing_received", "b5ac0264-ef05-4425-8767-25e8e9851721", 0, cfg.greaterWarriorsHealingReceived, add),
+                        new NativeModifier("obscure_api:critical_hit", "8c2d890f-ffdb-40de-9a24-8840b4a58377", 0, cfg.greaterWarriorsCriticalHit, add)),
+                DietCategory.BUILDING, java.util.List.of(
+                        new NativeModifier("reach-entity-attributes:reach", "727937d9-7779-44c9-ae1d-3c38614b0575", cfg.buildersReach, 2 * cfg.buildersReach, add),
+                        new NativeModifier("doublejumpattribute:doublejumpattribute", "e0d58ef2-5ecd-4c44-a41c-11635047eec1", 0, cfg.greaterBuildersDoubleJump, add),
+                        new NativeModifier("bettertrims:item_magnet", "de12a250-c5fb-4cf2-9425-2bb82b30974a", 0, cfg.greaterBuildersItemMagnet, add)),
+                DietCategory.MINING, java.util.List.of(
+                        new NativeModifier("zenith_attributes:mining_speed", "de07647d-4faa-4a95-b5f1-b1362712fb76", cfg.minersMiningSpeed, 2 * cfg.minersMiningSpeed, add),
+                        new NativeModifier("bettertrims:fortune", "a2d9987e-1dd3-43be-8168-d1fede7b224d", 0, cfg.greaterMinersFortune, add),
+                        new NativeModifier("bettertrims:miners_rush", "1de98e54-2dd1-445c-8f72-33b278d9075b", 0, cfg.greaterMinersRush, add)),
+                DietCategory.ADVENTURING, java.util.List.of(
+                        new NativeModifier("minecraft:generic.movement_speed", "20ab0528-ad69-4bd4-93b3-b7b3c0f6ea51", cfg.wayfarersMovementSpeed, 2 * cfg.wayfarersMovementSpeed, multiply),
+                        new NativeModifier("minecraft:generic.luck", "4263c81c-dc03-41f3-8839-d7ea21dd091a", cfg.wayfarersLuck, 2 * cfg.wayfarersLuck, add),
+                        new NativeModifier("zenith_attributes:dodge_chance", "c8e26a84-8132-42fb-b53f-421c43359b0e", 0, cfg.greaterWayfarersDodgeChance, add),
+                        new NativeModifier("bettertrims:swim_speed", "e2e5dd84-1aba-4602-a30e-cf690dbef433", 0, cfg.greaterWayfarersSwimSpeed, add)));
+        var player = new FixturePlayer(server);
+        var diet = ((DietDataAccessor) (ServerPlayer) player).sol_valheim$getDietData();
+        int threshold = DietConfig.bonusAtPoints();
+        require(threshold > 1 && threshold <= DietConfig.maxPoints(), "both native blessing tiers reachable");
+        for (var category : DietCategory.values())
+            diet.setPoints(category, threshold - 1);
+        vice.sol_valheim.DietSystem.refreshAllEffects(player, diet);
+        for (var category : DietCategory.values()) {
+            require(player.hasEffect(DietEffects.primary(category)) && !player.hasEffect(DietEffects.bonus(category)),
+                    "ordinary native blessing " + category.id);
+            for (var expected : modifiers.get(category))
+                checkNativeModifier(player, expected, expected.ordinary());
+            diet.setPoints(category, threshold);
+        }
+        vice.sol_valheim.DietSystem.refreshAllEffects(player, diet);
+        for (var category : DietCategory.values()) {
+            require(player.hasEffect(DietEffects.bonus(category)), "greater native blessing " + category.id);
+            for (var expected : modifiers.get(category))
+                checkNativeModifier(player, expected, expected.greater());
+            LOG.info("SOL_INSTALLED_ATTRIBUTE_CASE {} modifiers={}", category.id, modifiers.get(category).size());
+        }
+        vice.sol_valheim.DietSystem.purge(player, diet, false);
+        for (var category : DietCategory.values()) {
+            require(!player.hasEffect(DietEffects.primary(category)) && !player.hasEffect(DietEffects.bonus(category)),
+                    "purged native blessing " + category.id);
+            for (var expected : modifiers.get(category))
+                checkNativeModifier(player, expected, 0);
+        }
+        LOG.info("SOL_INSTALLED_ATTRIBUTE_CASE purge");
+        LOG.info("SOL_INSTALLED_ATTRIBUTE_PASS");
     }
 
     static void run(MinecraftServer server) {
