@@ -1,9 +1,9 @@
-# SOL Valheim · dev · functional release
+# SOL Valheim · dev · installed ownership
 
-**Stage.** Qualify the full food and diet loop with installed providers; HUD must be correct and readable.
+**Stage.** Verify installed configuration, food providers and script ownership for the functional release.
 
-**Accepted.** [Reduced core and handshake](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/48486625135) and connected own-meal witness. [Diet isolation](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/48487913082) failed before fixture fixes. [Combined run](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/49725545218) compiled common but failed Fabric fixture compilation (duplicate local name); fixed without changing assertions.
+**Accepted.** [49738066939](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/49738066939) on bc20f2a: remap, 20 player and six stomach assertions, two connected clients with distinct 7/4 diet points and targeted clear preserving B. Carry forward prior restart, dimension, sleep and HUD passes.
 
-**Next and done when.** With runner available, compile and consolidate affected core assertions (primitive storage, cache reload, effect ownership, diet overlay) and connected isolation/session checks. Verify external effects, reconnect and restart. Then inspect installed rules/providers, profile only decision-relevant costs and qualify HUD. Carry forward matching passes; defer visual polish.
+**Next and done when.** Read-only installed ownership inventory: identify SOL config/overlay variants, legacy diet and food/effect script candidates, optional providers. Use findings to select actual disposable gameplay witnesses; verify native effects, stack/custom food and remaining session paths where affected. No live config changes or speculative balance changes. Profile decision-relevant costs only after compatibility.
 
 **References.** [Goals](../README.md) · [Milestones and evidence](DEVELOPMENT.md#scope-and-milestone-order)

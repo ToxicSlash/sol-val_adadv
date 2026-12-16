@@ -5,6 +5,7 @@ on:
     branches: [dev]
     paths:
       - 'tools/audit_diet_foods.py'
+      - 'tools/audit_installed_ownership.py'
       - '.github/workflows/diet-inventory.yml'
 jobs:
   inventory:
@@ -52,5 +53,10 @@ jobs:
           echo PYTHON_EXE=%PYTHON_EXE%>>"%GITHUB_ENV%"
           echo Using %PYTHON_EXE%
       - name: Read installed food provider candidates
+        if: ${{ !contains(github.event.head_commit.message, '[installed-ownership]') }}
         run: |
           "%PYTHON_EXE%" tools/audit_diet_foods.py
+
+      - name: Discover installed SOL config and script ownership
+        run: |
+          "%PYTHON_EXE%" tools/audit_installed_ownership.py
