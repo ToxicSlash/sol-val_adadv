@@ -426,15 +426,15 @@ final class PlayerConsumptionRegression {
             legacyDiet.putInt("combat_points", 7);
             legacyDiet.putInt("combat_decay", 600);
             legacyDiet.putInt("global_timer", Integer.MAX_VALUE);
-            var restored = vice.sol_valheim.DietData.read(legacyDiet);
-            restored.incrementGlobalTimer();
-            require(restored.getGlobalTimerTicks() == Integer.MAX_VALUE
-                    && restored.getPoints(DietCategory.COMBAT) == 7
-                    && restored.getDecayTicks(DietCategory.COMBAT) == 600,
+            var restoredDiet = vice.sol_valheim.DietData.read(legacyDiet);
+            restoredDiet.incrementGlobalTimer();
+            require(restoredDiet.getGlobalTimerTicks() == Integer.MAX_VALUE
+                    && restoredDiet.getPoints(DietCategory.COMBAT) == 7
+                    && restoredDiet.getDecayTicks(DietCategory.COMBAT) == 600,
                     "legacy diet read and timer saturation");
-            var independent = vice.sol_valheim.DietData.read(restored.save(new net.minecraft.nbt.CompoundTag()));
-            restored.clear();
-            require(!restored.hasAny() && restored.getGlobalTimerTicks() == 0
+            var independent = vice.sol_valheim.DietData.read(restoredDiet.save(new net.minecraft.nbt.CompoundTag()));
+            restoredDiet.clear();
+            require(!restoredDiet.hasAny() && restoredDiet.getGlobalTimerTicks() == 0
                     && independent.getPoints(DietCategory.COMBAT) == 7
                     && independent.getDecayTicks(DietCategory.COMBAT) == 600,
                     "diet save roundtrip owns independent primitive state");
