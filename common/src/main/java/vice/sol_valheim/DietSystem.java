@@ -117,7 +117,8 @@ public final class DietSystem {
 
         if (player.tickCount % 20 == 0) {
             refreshEffectDurations(player, data);
-            syncLegacyTimer(player, data);
+            if (!changed)
+                syncLegacyTimer(player, data);
         }
     }
 

@@ -61,14 +61,14 @@ public final class DietSync {
         if (player == null || player.connection == null)
             return;
 
-        String json = DietConfig.toJson();
-        if (!isWithinPayloadLimit(json)) {
+        var payload = DietConfig.syncPayload();
+        if (!payload.withinLimit()) {
             LOGGER.error("Diet config exceeds UTF-8 synchronization limit; skipping sync for {}", player.getScoreboardName());
             return;
         }
 
         var buf = new FriendlyByteBuf(Unpooled.buffer());
-        buf.writeUtf(json, MAX_CONFIG_BYTES);
+        buf.writeUtf(payload.json(), MAX_CONFIG_BYTES);
         NetworkManager.sendToPlayer(player, CHANNEL, buf);
     }
 }

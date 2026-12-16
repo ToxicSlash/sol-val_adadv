@@ -256,13 +256,19 @@ final class PlayerConsumptionRegression {
             var localApple = DietConfig.get("minecraft:apple");
             require(localApple != null, "local apple mapping present");
             String originalJson = DietConfig.toJson();
+            var originalPayload = DietConfig.syncPayload();
+            require(originalPayload.json() == originalJson
+                    && originalPayload.withinLimit() == DietSync.isWithinPayloadLimit(originalJson)
+                    && DietConfig.syncPayload() == originalPayload,
+                    "local snapshot reuses its encoded wire payload and validation");
             String remoteJson = "{\"foods\":[{\"id\":\"minecraft:apple\",\"diet\":\"combat\",\"points\":77}]}";
             try {
                 require(DietConfig.applySynced(remoteJson), "remote mapping accepted");
                 require(DietConfig.getTooltip("minecraft:apple").points == 77,
                         "tooltip uses remote points without local clamp");
                 require(DietConfig.get("minecraft:apple") == localApple
-                        && DietConfig.toJson().equals(originalJson),
+                        && DietConfig.toJson().equals(originalJson)
+                        && DietConfig.syncPayload() == originalPayload,
                         "remote mappings cannot mutate authoritative local mappings");
                 require(DietConfig.getTooltip("minecraft:bread") == null,
                         "remote omission does not leak local mapping");
@@ -272,8 +278,9 @@ final class PlayerConsumptionRegression {
             } finally {
                 DietSync.clearClientSession();
             }
-            require(DietConfig.getTooltip("minecraft:apple") == localApple,
-                    "session clear restores local tooltip mapping");
+            require(DietConfig.getTooltip("minecraft:apple") == localApple
+                    && DietConfig.syncPayload() == originalPayload,
+                    "session clear restores local tooltip mapping without rebuilding local payload");
             LOG.info("SOL_PLAYER_CASE_PASS diet_overlay_isolation");
 
             var packet = new FriendlyByteBuf(Unpooled.buffer());

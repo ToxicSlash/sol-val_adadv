@@ -1,9 +1,9 @@
 # SOL Valheim · dev · functional release
 
-**Stage.** Qualify the full food and diet loop with the installed providers. HUD state must be correct and readable.
+**Stage.** Qualify the full food and diet loop with installed providers; HUD must be correct and readable.
 
-**Accepted.** [Reduced core and handshake](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/48486625135) and the connected own-meal witness. The [diet isolation assertion](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/48487913082) failed before subsequent fixes. Food-effect helpers passed offline assertions.
+**Accepted.** [Reduced core and handshake](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/48486625135) and connected own-meal witness. [Diet isolation](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/48487913082) failed before fixture fixes. Offline helpers passed; latest wire-payload reuse and tick fast paths are source-reviewed only.
 
-**Next and done when.** Run the affected connected isolation, diet/effect ownership and session lifecycle paths on the current build when the runner is available. Check external effect preservation, reconnect and restart. Profile repeated food lookups and sync, then verify the installed rules and HUD. Carry forward matching gameplay passes and defer visual fine tuning.
+**Next and done when.** With runner available, compile and consolidate affected core assertions (primitive storage, cache reload, effect ownership, diet overlay) and connected isolation/session checks. Verify external effects, reconnect and restart. Then inspect installed rules/providers, profile only decision-relevant costs and qualify HUD. Carry forward matching passes; defer visual polish.
 
 **References.** [Goals](../README.md) · [Milestones and evidence](DEVELOPMENT.md#scope-and-milestone-order)

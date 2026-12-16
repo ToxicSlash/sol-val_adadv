@@ -195,6 +195,8 @@ public abstract class PlayerEntityMixin extends LivingEntity implements PlayerEn
                                                       ValheimFoodData.EatenFoodItem eatenData,
                                                       ModConfig.Common.FoodConfig config)
     {
+        if (config.extraEffects.isEmpty())
+            return;
         int totalTime = config.getTime();
         int ticksLeft = eatenData.ticksLeft;
 

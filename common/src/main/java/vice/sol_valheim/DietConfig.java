@@ -31,8 +31,9 @@ public final class DietConfig {
 
     // Authoritative local/server mappings and a remote tooltip-only overlay
     // must not share mutable state (especially in an integrated server).
-    private record Snapshot(Data data, Map<String, FoodEntry> foods) {}
-    private static volatile Snapshot local = new Snapshot(new Data(), Collections.emptyMap());
+    public record SyncPayload(String json, boolean withinLimit) {}
+    private record Snapshot(Map<String, FoodEntry> foods, SyncPayload payload) {}
+    private static volatile Snapshot local = new Snapshot(Collections.emptyMap(), encodePayload(new Data()));
     private static volatile Map<String, FoodEntry> remoteTooltipFoods;
 
     private DietConfig() {
@@ -64,7 +65,17 @@ public final class DietConfig {
     }
 
     public static String toJson() {
-        return GSON.toJson(local.data());
+        return local.payload().json();
+    }
+
+    /** Immutable wire data published together with the authoritative mapping. */
+    public static SyncPayload syncPayload() {
+        return local.payload();
+    }
+
+    private static SyncPayload encodePayload(Data data) {
+        String json = GSON.toJson(data);
+        return new SyncPayload(json, DietSync.isWithinPayloadLimit(json));
     }
 
     public static FoodEntry get(String itemId) {
@@ -169,7 +180,9 @@ public final class DietConfig {
                 LOGGER.warn("Duplicate diet food entry for {}; the last entry wins", entry.id);
         }
 
-        return new Snapshot(parsed, Collections.unmodifiableMap(next));
+        // Only authoritative reloads need a wire payload. A remote tooltip
+        // overlay must not replace or re-encode the local snapshot.
+        return new Snapshot(Collections.unmodifiableMap(next), clampPoints ? encodePayload(parsed) : null);
     }
 
     private static boolean itemExists(ResourceLocation id) {
