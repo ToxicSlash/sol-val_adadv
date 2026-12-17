@@ -1,9 +1,9 @@
-# SOL Valheim · dev · installed ownership accepted
+# SOL Valheim · dev · performance qualification
 
-**Stage.** Finish food-provider edge cases and performance qualification before disposable full-pack testing.
+**Stage.** Measure and reduce remaining repeat work before disposable full-pack testing.
 
-**Accepted.** [Core/isolation 49738066939](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/49738066939); [installed config 49784270584](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/49784270584); [native ownership 49906255835](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/49906255835) on 44cc3ca: both exact script copies retired in disposable instance; real foods, native 4→10 combat points and purge without legacy objectives; all 14 modifiers at ordinary/greater/clear across actual providers. Six migration tests passed.
+**Accepted.** [Core/isolation 49738066939](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/49738066939), [installed ownership 49906255835](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/49906255835), [provider food 50022532726](https://github.com/ToxicSlash/sol-val_adadv/actions/runs/50022532726) on 2339c24: all ten native consumption/utility witnesses passed using actual legacy configuration and 12 installed dependency JARs. Potion variants preserve native effects and isolated NBT; thrown potions and healing utility bypass stomach. No gameplay balance change.
 
-**Next and done when.** Provider-food suite checks six installed drink paths, potion variants and NBT isolation, throwable potions, mapped nonfood tooltip and Aether healing utility. Excluded throwable potions from drink rules; prevent mapped nonfood tooltips; copy saved/restored stack tags. Runtime pending; repair actual failures before acceptance. Then measure representative timer, sync and HUD costs against baseline, followed by disposable full-pack readiness. [Upgrade procedure](LEGACY_DIET_MIGRATION.md) requires replacing the old jars before removing live scripts/overlays; no live pack changes made.
+**Next and done when.** Eliminate duplicate per-slot HUD rule lookups and disabled replacement-target search; measure matched repeated food timer/sync workload and relevant HUD costs, preserving countdowns, cache reload, sync and visuals. No speculative per-NBT food properties or full-pack claims. Then disposable pack readiness. Live script removal requires [upgrade procedure](LEGACY_DIET_MIGRATION.md).
 
-**References.** [Goals](../README.md) · [History](DEVELOPMENT.md#installed-ownership-qualification)
+**References.** [Goals](../README.md) · [History](DEVELOPMENT.md#provider-food-edge-cases)
