@@ -274,7 +274,7 @@ public class ValheimFoodData
             tag.putString("id" + count, registryName.toString());
             CompoundTag stackData = item.item.getTag();
             if (stackData != null)
-                tag.put("data" + count, stackData);
+                tag.put("data" + count, stackData.copy());
             tag.putInt("ticks" + count, item.ticksLeft);
             count++;
         }
@@ -287,7 +287,7 @@ public class ValheimFoodData
                 tag.putString("drink", registryName.toString());
                 CompoundTag stackData = DrinkSlot.item.getTag();
                 if (stackData != null)
-                    tag.put("drinkData", stackData);
+                    tag.put("drinkData", stackData.copy());
                 tag.putInt("drinkticks", DrinkSlot.ticksLeft);
             }
         }
@@ -371,7 +371,7 @@ public class ValheimFoodData
 
         var stack = new ItemStack(item, 1);
         if (dataKey != null && tag.contains(dataKey))
-            stack.setTag(tag.getCompound(dataKey));
+            stack.setTag(tag.getCompound(dataKey).copy());
         return stack;
     }
 

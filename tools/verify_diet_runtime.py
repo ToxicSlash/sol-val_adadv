@@ -231,7 +231,7 @@ def stage_and_retire_legacy_scripts(instance, root):
 def run_fixture(distribution, selected, suite, instance=None):
     with tempfile.TemporaryDirectory(prefix="sol-diet-", dir=os.environ.get("RUNNER_TEMP")) as directory:
         root = Path(directory)
-        if suite in INSTALLED_SUITES:
+        if suite in INSTALLED_SUITES or suite == "provider-food":
             stage_legacy_config(instance, root)
         mods = root / "mods"
         mods.mkdir()
@@ -263,7 +263,7 @@ def run_fixture(distribution, selected, suite, instance=None):
             raise RuntimeError(f"SOL_FIXTURE_BLOCKED: only {available:.1f} GiB free; need 7 GiB for 3 GiB heap and headroom")
         print("SOL_FIXTURE_START available_GiB=", available, flush=True)
         with log.open("wb") as output:
-            proc = subprocess.Popen(["java", "-Xmx3G", *(["-Dsol_valheim.playerRegression=true", "-Dsol_valheim.stomachRegression=true"] if suite == "core" else ["-Dsol_valheim.stomachRegression=true"] if suite == "stomach" else ["-Dsol_valheim.installedConfigRegression=true", "-Dsol_valheim.installedAttributeRegression=true"] if suite == "installed-attributes" else ["-Dsol_valheim.installedConfigRegression=true"] if suite in INSTALLED_SUITES else []), "-jar", "launch.jar", "nogui"], cwd=root,
+            proc = subprocess.Popen(["java", "-Xmx3G", *(["-Dsol_valheim.playerRegression=true", "-Dsol_valheim.stomachRegression=true"] if suite == "core" else ["-Dsol_valheim.stomachRegression=true"] if suite == "stomach" else ["-Dsol_valheim.providerFoodRegression=true"] if suite == "provider-food" else ["-Dsol_valheim.installedConfigRegression=true", "-Dsol_valheim.installedAttributeRegression=true"] if suite == "installed-attributes" else ["-Dsol_valheim.installedConfigRegression=true"] if suite in INSTALLED_SUITES else []), "-jar", "launch.jar", "nogui"], cwd=root,
                                     stdin=subprocess.PIPE, stdout=output, stderr=subprocess.STDOUT)
             offset, ready, sent, summary, errors = 0, False, False, None, []
             rows, missing = {}, set()
@@ -274,7 +274,7 @@ def run_fixture(distribution, selected, suite, instance=None):
                 while time.monotonic() < deadline:
                     offset, lines = read_rows(log, offset)
                     for line in lines:
-                        if any(marker in line for marker in ("SOL_PLAYER_CASE_PASS", "SOL_PLAYER_REGRESSION_PASS", "SOL_STOMACH_CASE_PASS", "SOL_STOMACH_REGRESSION_PASS", "SOL_INSTALLED_CONFIG_CASE", "SOL_INSTALLED_CONFIG_PASS", "SOL_INSTALLED_ATTRIBUTE_CASE", "SOL_INSTALLED_ATTRIBUTE_PASS")):
+                        if any(marker in line for marker in ("SOL_PLAYER_CASE_PASS", "SOL_PLAYER_REGRESSION_PASS", "SOL_STOMACH_CASE_PASS", "SOL_STOMACH_REGRESSION_PASS", "SOL_INSTALLED_CONFIG_CASE", "SOL_INSTALLED_CONFIG_PASS", "SOL_INSTALLED_ATTRIBUTE_CASE", "SOL_INSTALLED_ATTRIBUTE_PASS", "SOL_PROVIDER_FOOD_CASE", "SOL_PROVIDER_FOOD_PASS")):
                             print(line, flush=True)
                         if re.search(r"Done \([0-9.]+s\)! For help", line):
                             ready = True
@@ -335,6 +335,16 @@ def run_fixture(distribution, selected, suite, instance=None):
                             raise RuntimeError("Missing native attribute witness: " + marker)
                     if "SOL_INSTALLED_ATTRIBUTE_PASS" not in content:
                         raise RuntimeError("Installed attribute regression did not complete")
+                if suite == "provider-food":
+                    content = log.read_text(encoding="utf-8", errors="replace")
+                    for marker in ("farmersdelight:bone_broth", "farmersdelight:hot_cocoa", "vinery:red_grapejuice",
+                                   "bountifulfares:black_tea_bottle", "farm_and_charm:nettle_tea_cup",
+                                   "brewinandchewin:beer", "potion_variants", "throwable_potions",
+                                   "nonfood_tooltip", "ambrosium"):
+                        if "SOL_PROVIDER_FOOD_CASE " + marker not in content:
+                            raise RuntimeError("Missing provider food witness: " + marker)
+                    if "SOL_PROVIDER_FOOD_PASS" not in content:
+                        raise RuntimeError("Provider food regression did not complete")
                 expected = set(TARGETS) if suite == "farming" else DIMENSION_FOOD_PROVIDERS if suite == "dimensions" else set()
                 found = {key.split(":")[0] for key, row in rows.items() if row["kind"] in {"edible", "drink", "custom_eat", "vanilla_cake"}}
                 if expected - found:
@@ -342,7 +352,7 @@ def run_fixture(distribution, selected, suite, instance=None):
                 witnesses = ("minecraft:apple", "farmersdelight:stuffed_potato", "mynethersdelight:cooked_loin") if suite == "farming" else ("minecraft:apple", "aether:blue_berry", "deep_aether:cooked_quail", "phantasm:behemoth_steak", "netherexp:cooked_hogham", "galosphere:salted_jerky")
                 if suite in ("core", "stomach"):
                     witnesses = ("minecraft:apple",)
-                elif suite in INSTALLED_SUITES:
+                elif suite in INSTALLED_SUITES or suite == "provider-food":
                     witnesses = ("minecraft:apple", "farmersdelight:stuffed_potato", "mynethersdelight:cooked_loin")
                 for id in witnesses:
                     row = rows.get(id)
@@ -373,7 +383,7 @@ def run_fixture(distribution, selected, suite, instance=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("distribution", type=Path)
-    parser.add_argument("--suite", choices=("farming", "dimensions", "core", "stomach", "installed-config", "installed-attributes"), default="farming")
+    parser.add_argument("--suite", choices=("farming", "dimensions", "core", "stomach", "installed-config", "installed-attributes", "provider-food"), default="farming")
     args = parser.parse_args()
     instance = next((path for path in instance_paths() if (path / "mods").is_dir()), None)
     if instance is None:
@@ -381,6 +391,8 @@ def main():
     distribution = find_distribution(args.distribution)
     providers = inventory(instance)
     targets = TARGETS if args.suite == "farming" else DIMENSIONS if args.suite == "dimensions" else ("farmersdelight", "mynethersdelight") if args.suite in INSTALLED_SUITES else ()
+    if args.suite == "provider-food":
+        targets = ("farmersdelight", "mynethersdelight", "vinery", "bountifulfares", "farm_and_charm", "brewinandchewin", "aether")
     if args.suite == "installed-attributes":
         targets += ATTRIBUTE_PROVIDERS
     # The installed custom Aether build may incorporate Deep Aether resources

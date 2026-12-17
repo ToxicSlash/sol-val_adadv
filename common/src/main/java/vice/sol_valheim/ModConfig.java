@@ -58,6 +58,11 @@ public class ModConfig extends PartitioningSerializer.GlobalData {
             return null;
 
         var item = stack.getItem();
+        // Throwable potions inherit PotionItem's DRINK animation but their
+        // use launches a projectile, not an ingested meal. Never advertise,
+        // gate, or persist them as stomach drinks.
+        if (stack.is(Items.SPLASH_POTION) || stack.is(Items.LINGERING_POTION))
+            return null;
         var isDrink = stack.getUseAnimation() == UseAnim.DRINK;
         if (item != Items.CAKE && !item.isEdible() && !isDrink)
             return null;

@@ -91,6 +91,8 @@ public final class DietFabricHooks {
                 PlayerConsumptionRegression.runInstalledConfig(server);
             if (Boolean.getBoolean("sol_valheim.installedAttributeRegression"))
                 PlayerConsumptionRegression.runInstalledAttributes(server);
+            if (Boolean.getBoolean("sol_valheim.providerFoodRegression"))
+                PlayerConsumptionRegression.runProviderFood(server);
             if (Boolean.getBoolean("sol_valheim.dietAudit"))
                 DietRegistryAudit.run(server);
         });

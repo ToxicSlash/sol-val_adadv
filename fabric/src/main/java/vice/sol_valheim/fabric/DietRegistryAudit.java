@@ -60,7 +60,7 @@ final class DietRegistryAudit {
                     var stack = new ItemStack(item);
                     boolean edible = item.isEdible();
                     UseAnim animation = stack.getUseAnimation();
-                    boolean drink = animation == UseAnim.DRINK;
+                    boolean drink = animation == UseAnim.DRINK && item != Items.SPLASH_POTION && item != Items.LINGERING_POTION;
                     boolean cake = item == Items.CAKE;
                     if (!edible && !drink && animation != UseAnim.EAT && !cake
                             && current == null && defaults == null)

@@ -272,6 +272,114 @@ final class PlayerConsumptionRegression {
         LOG.info("SOL_INSTALLED_ATTRIBUTE_PASS");
     }
 
+
+    private static ItemStack registeredStack(String id) {
+        var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(new net.minecraft.resources.ResourceLocation(id));
+        require(item != Items.AIR, "Installed fixture item registered: " + id);
+        return new ItemStack(item);
+    }
+
+    private static void useAndFinish(FixturePlayer player, ItemStack stack, String id) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        var result = stack.getItem().use(player.level(), player, InteractionHand.MAIN_HAND);
+        require(result.getResult().consumesAction() && player.isUsingItem(),
+                "Native use starts consumption: " + id);
+        player.finishUse();
+        require(!player.isUsingItem(), "Use completes: " + id);
+    }
+
+    /** Actual provider item use/finish, not direct calls into SOL's commit hook. */
+    static void runProviderFood(MinecraftServer server) {
+        for (String id : new String[]{"farmersdelight:bone_broth", "farmersdelight:hot_cocoa",
+                "vinery:red_grapejuice", "bountifulfares:black_tea_bottle",
+                "farm_and_charm:nettle_tea_cup", "brewinandchewin:beer"}) {
+            var player = new FixturePlayer(server);
+            var stack = registeredStack(id);
+            var original = stack.copy();
+            var stomach = ((PlayerEntityMixinDataAccessor) (ServerPlayer) player).sol_valheim$getFoodData();
+            var diet = ((DietDataAccessor) (ServerPlayer) player).sol_valheim$getDietData();
+            require(stack.getUseAnimation() == net.minecraft.world.item.UseAnim.DRINK
+                    && ModConfig.getFoodConfig(stack) != null, "Tracked drink rules: " + id);
+            useAndFinish(player, stack, id);
+            require(stomach.DrinkSlot != null && ItemStack.isSameItemSameTags(stomach.DrinkSlot.item, original)
+                    && stomach.ItemEntries.isEmpty(), "One separate drink slot with original item: " + id);
+            require(stomach.DrinkSlot.ticksLeft == ModConfig.getFoodConfig(original).getTime(),
+                    "Exact configured drink duration: " + id);
+            require(!ItemStack.isSameItemSameTags(player.getMainHandItem(), original),
+                    "Native survival container or consumption: " + id);
+            var mapping = DietConfig.get(id);
+            if (mapping == null)
+                require(!diet.hasAny(), "Unmapped drink does not award points: " + id);
+            else
+                require(diet.getPoints(mapping.category()) == Math.min(DietConfig.maxPoints(), mapping.points),
+                        "Mapped drink awards once: " + id);
+            LOG.info("SOL_PROVIDER_FOOD_CASE {} container={}", id, player.getMainHandItem().getItem());
+        }
+
+        // Potions share item identity but their native effects and saved stack
+        // NBT differ. SOL's configured drink values remain item-based.
+        for (var potion : new net.minecraft.world.item.alchemy.Potion[]{
+                net.minecraft.world.item.alchemy.Potions.SWIFTNESS, net.minecraft.world.item.alchemy.Potions.NIGHT_VISION}) {
+            var player = new FixturePlayer(server);
+            var stack = net.minecraft.world.item.alchemy.PotionUtils.setPotion(new ItemStack(Items.POTION), potion);
+            var original = stack.copy();
+            var stomach = ((PlayerEntityMixinDataAccessor) (ServerPlayer) player).sol_valheim$getFoodData();
+            useAndFinish(player, stack, "potion variant");
+            require(player.getMainHandItem().is(Items.GLASS_BOTTLE)
+                    && stomach.DrinkSlot != null && ItemStack.isSameItemSameTags(stomach.DrinkSlot.item, original),
+                    "Potion variant and glass bottle preserved");
+            for (var effect : potion.getEffects())
+                require(player.hasEffect(effect.getEffect()), "Native potion variant effect survives");
+            var saved = stomach.save(new CompoundTag());
+            var restored = vice.sol_valheim.ValheimFoodData.read(saved);
+            require(restored.DrinkSlot != null && ItemStack.isSameItemSameTags(restored.DrinkSlot.item, original),
+                    "Potion variant NBT roundtrips");
+            saved.getCompound("drinkData").putString("fixture_mutation", "snapshot");
+            require(ItemStack.isSameItemSameTags(stomach.DrinkSlot.item, original)
+                    && ItemStack.isSameItemSameTags(restored.DrinkSlot.item, original),
+                    "Stomach save/read must not share mutable NBT");
+        }
+        LOG.info("SOL_PROVIDER_FOOD_CASE potion_variants");
+        for (var item : new net.minecraft.world.item.Item[]{Items.SPLASH_POTION, Items.LINGERING_POTION}) {
+            var player = new FixturePlayer(server);
+            var stack = new ItemStack(item);
+            require(ModConfig.getFoodConfig(stack) == null, "Thrown potion is not a stomach drink");
+            player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+            var result = item.use(player.level(), player, InteractionHand.MAIN_HAND);
+            require(result.getResult().consumesAction() && !player.isUsingItem()
+                    && !((PlayerEntityMixinDataAccessor) (ServerPlayer) player).sol_valheim$getFoodData().hasActiveFood(),
+                    "Throwable potion still uses native throw path");
+        }
+        LOG.info("SOL_PROVIDER_FOOD_CASE throwable_potions");
+        // Older My Nether's Delight exposed ghasmati as a mapped nonfood;
+        // the installed version may rename/remove it. Test the failure mode
+        // independently of that registry change with a deliberately mapped stick.
+        try {
+            require(DietConfig.applySynced("{\"foods\":[{\"id\":\"minecraft:stick\",\"diet\":\"building\",\"points\":3}]}"),
+                    "Synthetic mapped ingredient tooltip fixture");
+            var ingredient = new ItemStack(Items.STICK);
+            require(DietConfig.getTooltip("minecraft:stick") != null
+                    && ModConfig.getFoodConfig(ingredient) == null, "Mapping alone does not make an ingredient edible");
+            var tooltip = new java.util.ArrayList<net.minecraft.network.chat.Component>();
+            SOLValheim.addTooltip(ingredient, net.minecraft.world.item.TooltipFlag.Default.NORMAL, tooltip);
+            require(tooltip.isEmpty(), "Nonfood mapping does not promise unearned diet bonus");
+        } finally {
+            DietConfig.clearSynced();
+        }
+        LOG.info("SOL_PROVIDER_FOOD_CASE nonfood_tooltip");
+        var healing = new FixturePlayer(server);
+        var shard = registeredStack("aether:ambrosium_shard");
+        require(ModConfig.getFoodConfig(shard) == null, "Ambrosium is a native healing utility, not a meal");
+        healing.setHealth(1f);
+        useAndFinish(healing, shard, "ambrosium shard");
+        require(healing.getHealth() > 1f
+                && !((PlayerEntityMixinDataAccessor) (ServerPlayer) healing).sol_valheim$getFoodData().hasActiveFood()
+                && !((DietDataAccessor) (ServerPlayer) healing).sol_valheim$getDietData().hasAny(),
+                "Native ambrosium healing remains outside SOL food/diet");
+        LOG.info("SOL_PROVIDER_FOOD_CASE ambrosium");
+        LOG.info("SOL_PROVIDER_FOOD_PASS");
+    }
+
     static void run(MinecraftServer server) {
         int slots = SOLValheim.Config.common.maxSlots;
         try {

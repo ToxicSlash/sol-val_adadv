@@ -82,10 +82,10 @@ public class SOLValheim
         var registryName = food.arch$registryName();
         var dietEntry = registryName == null ? null : DietConfig.getTooltip(registryName.toString());
         var config = ModConfig.getClientFoodConfig(item);
-        if (config == null) {
-            addDietTooltip(dietEntry, list);
+        // A mapping alone is not a consumable: e.g. raw modded ingredients.
+        // Only the actual tracked food path can award these points.
+        if (config == null)
             return;
-        }
 
         int healthPoints = config.getHearts();
         var hearts = healthPoints % 2 == 0 ? Integer.toString(healthPoints / 2) : String.format("%.1f", healthPoints / 2f);
