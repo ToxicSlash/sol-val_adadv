@@ -136,7 +136,8 @@ public abstract class PlayerEntityMixin extends LivingEntity implements PlayerEn
         }
 
         int safetySeconds = Math.max(0, SOLValheim.Config.common.stomachSafetySyncSeconds);
-        if (safetySeconds > 0 && sol_valheim$food_data.hasActiveFood()) {
+        // An expiry/capacity change already sent this exact post-tick stomach.
+        if (!stomachChanged && safetySeconds > 0 && sol_valheim$food_data.hasActiveFood()) {
             int interval = Math.max(20, ModConfig.secondsToTicks(safetySeconds));
             if (player.tickCount % interval == 0)
                 sol_valheim$trackData();

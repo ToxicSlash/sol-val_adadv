@@ -174,6 +174,11 @@ final class ConnectedServerRegression {
         }
         require(stomach.DrinkSlot.getReEatThresholdTicks() >= 400, "fixture drink threshold");
         stomach.DrinkSlot.ticksLeft = 400;
+        if (hudSlots == 2) {
+            // First rendered slot is the unique shortest eligible replacement.
+            stomach.ItemEntries.get(0).ticksLeft = 360;
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COOKED_CHICKEN));
+        }
         FoodRulesNetworking.send(player);
         SOLValheim.syncFoodData(player, stomach);
         LOG.info("SOL_CONNECTED_HUD_SEEDED slots={}", hudSlots);

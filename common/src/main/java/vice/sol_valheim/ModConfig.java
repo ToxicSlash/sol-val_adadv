@@ -385,7 +385,12 @@ public class ModConfig extends PartitioningSerializer.GlobalData {
             }
 
             public int getReEatThresholdTicks() {
-                int byPercentage = Math.round(getTime() * getReEatPercentage());
+                return getReEatThresholdTicks(getTime());
+            }
+
+            /** Reuse an already resolved duration within a single calculation. */
+            public int getReEatThresholdTicks(int duration) {
+                int byPercentage = Math.round(duration * getReEatPercentage());
                 return Math.max(getReEatMinimumTicks(), byPercentage);
             }
         }

@@ -108,12 +108,12 @@ def main():
         require_headroom()
         run_phase(root, server_dir, client_dir, mods, port, "restart",
                   ("restart_loaded", "restart_blessing", "dimension", "sleep", "death_respawn", "hud_2", "hud_3", "hud_4", "hud_5", "admin_clear", "admin_reload"),
-                  ("restart_sync", "dimension_sync", "sleep_sync", "death_respawn_sync", "hud_2", "hud_3", "hud_4", "hud_5", "admin_reload_sync", "rules_disconnect", "disconnect"),
+                  ("restart_sync", "dimension_sync", "sleep_sync", "death_respawn_sync", "hud_2", "hud_replacement", "hud_3", "hud_4", "hud_5", "admin_reload_sync", "rules_disconnect", "disconnect"),
                   {"SOL_CONNECTED_RESTART": "true", "SOL_CONNECTED_LEGACY": "false", "SOL_SAVED_APPLE": apple,
                    "SOL_SAVED_DRINK": drink, "SOL_SAVED_DIET": diet})
         evidence = Path(os.environ.get("SOL_HUD_EVIDENCE", str(client_dir / "sol-hud-evidence")))
-        for slots in range(2, 6):
-            file = evidence / f"sol-hud-{slots}-plus-drink.png"
+        for name in [*(f"sol-hud-{slots}-plus-drink.png" for slots in range(2, 6)), "sol-hud-2-replacement.png"]:
+            file = evidence / name
             if not file.is_file() or file.stat().st_size < 1024:
                 raise RuntimeError(f"Missing HUD framebuffer evidence: {file.name}")
             with file.open("rb") as png:

@@ -380,6 +380,79 @@ final class PlayerConsumptionRegression {
         LOG.info("SOL_PROVIDER_FOOD_PASS");
     }
 
+
+    /** Compare old two-independent-conditions schedule against actual owner callbacks. */
+    private static void verifySnapshotBudget(MinecraftServer server) {
+        var cfg = SOLValheim.Config.common;
+        int oldSlots = cfg.maxSlots;
+        int oldInterval = cfg.stomachSafetySyncSeconds;
+        try {
+            cfg.maxSlots = 5;
+            cfg.stomachSafetySyncSeconds = 1;
+            var player = new FixturePlayer(server);
+            var stomach = ((PlayerEntityMixinDataAccessor) (ServerPlayer) player).sol_valheim$getFoodData();
+            var items = new net.minecraft.world.item.Item[]{Items.APPLE, Items.BREAD, Items.CARROT, Items.BAKED_POTATO, Items.COOKED_BEEF};
+            for (int i = 0; i < items.length; i++) {
+                var stack = new ItemStack(items[i]);
+                stomach.eatItem(stack);
+                stomach.getEatenFood(stack).ticksLeft = (i + 1) * 20;
+            }
+            stomach.eatItem(new ItemStack(Items.HONEY_BOTTLE));
+            stomach.DrinkSlot.ticksLeft = 160;
+            require(stomach.ItemEntries.size() == 5, "snapshot benchmark has five meals");
+            long[] observed = {0, 0};
+            long previousCount = 0, previousBytes = 0;
+            SOLValheim.setFoodSyncSender((target, data) -> {
+                require(target == player, "snapshot benchmark recipient");
+                observed[0]++;
+                observed[1] += snapshotBytes(data);
+            });
+            for (int tick = 1; tick <= 160; tick++) {
+                int before = stomach.ItemEntries.size() + (stomach.DrinkSlot == null ? 0 : 1);
+                long beforePackets = observed[0];
+                player.tickCount = tick;
+                player.tickServerPlayer();
+                int after = stomach.ItemEntries.size() + (stomach.DrinkSlot == null ? 0 : 1);
+                boolean changed = before != after;
+                boolean safety = tick % 20 == 0 && after > 0;
+                int previous = (changed ? 1 : 0) + (safety ? 1 : 0);
+                previousCount += previous;
+                if (previous > 0)
+                    previousBytes += (long) previous * snapshotBytes(stomach);
+                require(observed[0] - beforePackets == (changed || safety ? 1 : 0),
+                        "exactly one snapshot on a changed or safety tick: " + tick);
+                for (int i = 0; i < items.length; i++) {
+                    var entry = stomach.getEatenFood(new ItemStack(items[i]));
+                    int remaining = (i + 1) * 20 - tick;
+                    require(remaining <= 0 ? entry == null : entry != null && entry.ticksLeft == remaining,
+                            "snapshot benchmark meal countdown " + i + " tick " + tick);
+                }
+                require(tick == 160 ? stomach.DrinkSlot == null :
+                        stomach.DrinkSlot != null && stomach.DrinkSlot.ticksLeft == 160 - tick,
+                        "snapshot benchmark drink countdown");
+            }
+            require(previousCount == 13 && observed[0] == 8 && observed[1] < previousBytes,
+                    "five coincident requests removed without missing corrections");
+            LOG.info("SOL_SNAPSHOT_BUDGET ticks=160 previous_requests={} actual_requests={} previous_nbt_bytes={} actual_nbt_bytes={}",
+                    previousCount, observed[0], previousBytes, observed[1]);
+            LOG.info("SOL_PLAYER_CASE_PASS snapshot_budget");
+        } finally {
+            FoodSync.initServer();
+            cfg.maxSlots = oldSlots;
+            cfg.stomachSafetySyncSeconds = oldInterval;
+        }
+    }
+
+    private static int snapshotBytes(vice.sol_valheim.ValheimFoodData data) {
+        var buffer = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            buffer.writeNbt(data.save(new CompoundTag()));
+            return buffer.readableBytes();
+        } finally {
+            buffer.release();
+        }
+    }
+
     static void run(MinecraftServer server) {
         int slots = SOLValheim.Config.common.maxSlots;
         try {
@@ -505,6 +578,7 @@ final class PlayerConsumptionRegression {
                     && loadedDiet.getDecayTicks(DietCategory.COMBAT) == 95,
                     "food and drink expire together after five cycles; diet decrements once per cycle");
             LOG.info("SOL_PLAYER_CASE_PASS server_player_tick_ownership");
+            verifySnapshotBudget(server);
             var localApple = DietConfig.get("minecraft:apple");
             require(localApple != null, "local apple mapping present");
             String originalJson = DietConfig.toJson();

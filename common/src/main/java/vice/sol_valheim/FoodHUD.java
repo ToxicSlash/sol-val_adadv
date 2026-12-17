@@ -65,27 +65,31 @@ public class FoodHUD implements ClientGuiEvent.RenderHud
             pose.translate(anchorX, anchorY, 0f);
             pose.scale(hudScale, hudScale, 1f);
 
-            ValheimFoodData.EatenFoodItem replacementTarget = findReplacementTarget(foodData);
+            ValheimFoodData.EatenFoodItem replacementTarget = hudConfig.foodHudHighlightReplacement
+                    ? findReplacementTarget(foodData) : null;
             int offset = 1;
             int size = useLargeIcons ? 14 : 9;
             int localHeight = useLargeIcons ? -6 : 0;
 
             for (var food : foodData.ItemEntries) {
-                if (ModConfig.getClientFoodConfig(food.item) == null)
+                var config = ModConfig.getClientFoodConfig(food.item);
+                if (config == null)
                     continue;
 
-                renderFoodSlot(graphics, food, size, offset, localHeight, useLargeIcons,
+                renderFoodSlot(graphics, food, config, size, offset, localHeight, useLargeIcons,
                         hudConfig.foodHudRightAligned, spacing,
-                        hudConfig.foodHudShowReEatIndicator && food.canEatEarly(),
-                        hudConfig.foodHudHighlightReplacement && food == replacementTarget);
+                        hudConfig.foodHudShowReEatIndicator, food == replacementTarget);
                 offset++;
             }
 
-            if (foodData.DrinkSlot != null)
-                renderFoodSlot(graphics, foodData.DrinkSlot, size, offset, localHeight, useLargeIcons,
-                        hudConfig.foodHudRightAligned, spacing,
-                        hudConfig.foodHudShowReEatIndicator && foodData.DrinkSlot.canEatEarly(),
-                        hudConfig.foodHudHighlightReplacement && foodData.DrinkSlot == replacementTarget);
+            if (foodData.DrinkSlot != null) {
+                var drink = foodData.DrinkSlot;
+                var config = ModConfig.getClientFoodConfig(drink.item);
+                if (config != null)
+                    renderFoodSlot(graphics, drink, config, size, offset, localHeight, useLargeIcons,
+                            hudConfig.foodHudRightAligned, spacing,
+                            hudConfig.foodHudShowReEatIndicator, drink == replacementTarget);
+            }
         } finally {
             pose.popPose();
         }
@@ -96,9 +100,12 @@ public class FoodHUD implements ClientGuiEvent.RenderHud
             return null;
 
         ItemStack held = client.player.getMainHandItem();
-        if (ModConfig.getClientFoodConfig(held) == null)
+        if (ModConfig.getClientFoodConfig(held) == null) {
             held = client.player.getOffhandItem();
-        if (held.isEmpty() || held.is(Items.ROTTEN_FLESH) || ModConfig.getClientFoodConfig(held) == null)
+            if (ModConfig.getClientFoodConfig(held) == null)
+                return null;
+        }
+        if (held.isEmpty() || held.is(Items.ROTTEN_FLESH))
             return null;
 
         if (held.getUseAnimation() == UseAnim.DRINK) {
@@ -116,19 +123,21 @@ public class FoodHUD implements ClientGuiEvent.RenderHud
 
     private static void renderFoodSlot(#if PRE_CURRENT_MC_1_19_2 PoseStack #elif POST_CURRENT_MC_1_20_1 GuiGraphics #endif graphics,
                                        ValheimFoodData.EatenFoodItem food,
+                                       ModConfig.Common.FoodConfig foodConfig,
                                        int size,
                                        int offset,
                                        int height,
                                        boolean useLargeIcons,
                                        boolean rightAligned,
                                        int spacing,
-                                       boolean readyToRefresh,
+                                       boolean showReEatIndicator,
                                        boolean replacementTarget)
     {
-        var foodConfig = ModConfig.getClientFoodConfig(food.item);
-        if (foodConfig == null)
-            return;
-
+        // The frame already resolved the authoritative configuration.
+        // Share its duration between progress and refresh calculations.
+        int duration = foodConfig.getTime();
+        boolean readyToRefresh = showReEatIndicator
+                && food.ticksLeft <= foodConfig.getReEatThresholdTicks(duration);
         var isDrink = food.item.getUseAnimation() == UseAnim.DRINK;
         int bgColor = isDrink ? FastColor.ARGB32.color(96, 52, 104, 163) : FastColor.ARGB32.color(96, 0, 0, 0);
         int yellow = FastColor.ARGB32.color(255, 255, 191, 0);
@@ -138,7 +147,7 @@ public class FoodHUD implements ClientGuiEvent.RenderHud
                 ? -(step * offset) + spacing
                 : step * (offset - 1);
 
-        float ticksLeftPercent = Float.min(1.0F, (float) food.ticksLeft / foodConfig.getTime());
+        float ticksLeftPercent = Float.min(1.0F, (float) food.ticksLeft / duration);
         int barHeight = Integer.max(1, (int)((size + 2f) * ticksLeftPercent));
         int barColor = readyToRefresh
                 ? FastColor.ARGB32.color(150, 255, 170, 0)

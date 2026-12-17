@@ -81,7 +81,7 @@ final class ConnectedClientRegression {
         client.resizeDisplay();
     }
 
-    private void captureHud(Minecraft client) {
+    private void captureHud(Minecraft client, boolean replacement) {
         var config = SOLValheim.Config.client;
         var window = client.getWindow();
         int size = config.useLargeIcons ? 14 : 9;
@@ -93,7 +93,7 @@ final class ConnectedClientRegression {
         try {
             Files.createDirectories(dir);
             try (var image = Screenshot.takeScreenshot(client.getMainRenderTarget())) {
-                Path file = dir.resolve("sol-hud-" + hudSlots + "-plus-drink.png");
+                Path file = dir.resolve("sol-hud-" + hudSlots + (replacement ? "-replacement.png" : "-plus-drink.png"));
                 image.writeToFile(file);
                 double sx = (double) image.getWidth() / window.getGuiScaledWidth();
                 double sy = (double) image.getHeight() / window.getGuiScaledHeight();
@@ -106,12 +106,18 @@ final class ConnectedClientRegression {
                     int bottom = (int) Math.ceil((anchorY + config.foodHudScale * (height + size + 1)) * sy);
                     require(left >= 0 && top >= 0 && right <= image.getWidth() && bottom <= image.getHeight(),
                             "HUD slot within framebuffer: " + slot);
-                    int green = 0;
+                    int green = 0, orange = 0;
                     for (int y = top; y < bottom; y++)
-                        for (int x = left; x < right; x++)
-                            if ((image.getPixelRGBA(x, y) & 0xFFFFFF) == 0x5ADC46) green++;
-                    require(green >= 6, "visible green refresh border for HUD slot " + slot + ": " + green);
-                    LOG.info("SOL_CONNECTED_HUD_PIXELS slots={} slot={} green={}", hudSlots, slot, green);
+                        for (int x = left; x < right; x++) {
+                            int color = image.getPixelRGBA(x, y) & 0xFFFFFF;
+                            if (color == 0x5ADC46) green++;
+                            if (color == 0x0091FF) orange++;
+                        }
+                    if (replacement && slot == 1)
+                        require(orange >= 6, "visible orange replacement border: " + orange);
+                    else
+                        require(green >= 6, "visible green refresh border for HUD slot " + slot + ": " + green);
+                    LOG.info("SOL_CONNECTED_HUD_PIXELS slots={} slot={} green={} orange={} replacement={}", hudSlots, slot, green, orange, replacement);
                 }
                 LOG.info("SOL_CONNECTED_HUD_CAPTURE {} {}x{} gui={} large={} right={} scale={}",
                         file.getFileName(), image.getWidth(), image.getHeight(), window.getGuiScale(),
@@ -354,7 +360,21 @@ final class ConnectedClientRegression {
                 if (++hudTicks < 20) return;
                 require(stomach.ItemEntries.stream().allMatch(entry -> entry.canEatEarly())
                         && stomach.DrinkSlot.canEatEarly(), "all HUD fixture slots ready");
-                captureHud(client);
+                if (hudSlots == 2) {
+                    if (hudTicks == 20) {
+                        require(player.getMainHandItem().is(Items.COOKED_CHICKEN),
+                                "known held replacement food for HUD fixture");
+                        captureHud(client, false);
+                        SOLValheim.Config.client.foodHudHighlightReplacement = true;
+                        return;
+                    }
+                    if (hudTicks < 30) return;
+                    captureHud(client, true);
+                    LOG.info("SOL_CONNECTED_CLIENT_CASE hud_replacement");
+                    SOLValheim.Config.client.foodHudHighlightReplacement = false;
+                } else {
+                    captureHud(client, false);
+                }
                 LOG.info("SOL_CONNECTED_CLIENT_CASE hud_{}", hudSlots);
                 player.getInventory().selected = hudSlots == 5 ? 0 : hudSlots + 4;
                 hudTicks = 0;

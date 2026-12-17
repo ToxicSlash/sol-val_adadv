@@ -274,7 +274,7 @@ def run_fixture(distribution, selected, suite, instance=None):
                 while time.monotonic() < deadline:
                     offset, lines = read_rows(log, offset)
                     for line in lines:
-                        if any(marker in line for marker in ("SOL_PLAYER_CASE_PASS", "SOL_PLAYER_REGRESSION_PASS", "SOL_STOMACH_CASE_PASS", "SOL_STOMACH_REGRESSION_PASS", "SOL_INSTALLED_CONFIG_CASE", "SOL_INSTALLED_CONFIG_PASS", "SOL_INSTALLED_ATTRIBUTE_CASE", "SOL_INSTALLED_ATTRIBUTE_PASS", "SOL_PROVIDER_FOOD_CASE", "SOL_PROVIDER_FOOD_PASS")):
+                        if any(marker in line for marker in ("SOL_PLAYER_CASE_PASS", "SOL_SNAPSHOT_BUDGET", "SOL_PLAYER_REGRESSION_PASS", "SOL_STOMACH_CASE_PASS", "SOL_STOMACH_REGRESSION_PASS", "SOL_INSTALLED_CONFIG_CASE", "SOL_INSTALLED_CONFIG_PASS", "SOL_INSTALLED_ATTRIBUTE_CASE", "SOL_INSTALLED_ATTRIBUTE_PASS", "SOL_PROVIDER_FOOD_CASE", "SOL_PROVIDER_FOOD_PASS")):
                             print(line, flush=True)
                         if re.search(r"Done \([0-9.]+s\)! For help", line):
                             ready = True
@@ -310,7 +310,7 @@ def run_fixture(distribution, selected, suite, instance=None):
                     raise RuntimeError("Incomplete runtime report or item inspection errors: " + str(errors))
                 if suite == "core":
                     content = log.read_text(encoding="utf-8", errors="replace")
-                    for marker in ("eat_and_reject", "untracked_use_gate", "interrupted_drink", "drink_completion", "purge", "nested_edible_drink_once", "prelogin_diet_restore", "server_player_tick_ownership", "diet_overlay_isolation", "diet_payload_bounds", "eligible_refresh", "creative_consumption", "cake_gate", "purge_blessing", "food_numeric_bounds", "food_rules_validation", "handshake_codec", "diet_primitive_storage", "local_cache_reload", "effect_attribute_ownership"):
+                    for marker in ("eat_and_reject", "untracked_use_gate", "interrupted_drink", "drink_completion", "purge", "nested_edible_drink_once", "prelogin_diet_restore", "server_player_tick_ownership", "snapshot_budget", "diet_overlay_isolation", "diet_payload_bounds", "eligible_refresh", "creative_consumption", "cake_gate", "purge_blessing", "food_numeric_bounds", "food_rules_validation", "handshake_codec", "diet_primitive_storage", "local_cache_reload", "effect_attribute_ownership"):
                         if "SOL_PLAYER_CASE_PASS " + marker not in content:
                             raise RuntimeError("Missing core regression witness: " + marker)
                     if "SOL_PLAYER_REGRESSION_PASS" not in content:
